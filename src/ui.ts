@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { ACTION_BUTTON_Y, ACTION_HINT_Y, CENTER_X, FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH, HUD_MARGIN } from "./constants";
 import { t, toggleLanguage } from "./i18n";
+import { isPlainKeyPress } from "./keys";
 import { createPressTracker } from "./press";
 
 // 左下に言語の切り替えボタンを置く。ボタンと L キーのどちらでも言語を切り替えてから onSwitch を呼ぶ。
@@ -11,6 +12,10 @@ export function addLanguageButton(scene: Phaser.Scene, onSwitch: () => void) {
     toggleLanguage();
     button.setText(t.switchLanguage);
     onSwitch();
+  };
+  // キーリピートや Ctrl+L などのショートカットでは切り替えない（#62）
+  const onKey = (event: KeyboardEvent) => {
+    if (isPlainKeyPress(event)) switchLanguage();
   };
 
   const button = scene.add
@@ -24,10 +29,10 @@ export function addLanguageButton(scene: Phaser.Scene, onSwitch: () => void) {
     .setOrigin(0, 1)
     .setInteractive({ useHandCursor: true })
     .on("pointerdown", switchLanguage)
-    .once(Phaser.GameObjects.Events.DESTROY, () => keyboard.off("keydown-L", switchLanguage));
+    .once(Phaser.GameObjects.Events.DESTROY, () => keyboard.off("keydown-L", onKey));
 
   // キーボードだけでも切り替えられるよう、L キーにも同じ処理を割り当てる
-  keyboard.on("keydown-L", switchLanguage);
+  keyboard.on("keydown-L", onKey);
 
   return button;
 }
@@ -40,6 +45,10 @@ export function addShareButton(scene: Phaser.Scene, label: string, getUrl: () =>
   const keyboard = scene.input.keyboard!;
   const share = () => {
     window.open(getUrl(), "_blank", "noopener");
+  };
+  // キーリピートで X のタブが何枚も開いたり、Ctrl+S などのショートカットで開いたりしないようにする（#62）
+  const onKey = (event: KeyboardEvent) => {
+    if (isPlainKeyPress(event)) share();
   };
   const press = createPressTracker();
 
@@ -58,9 +67,9 @@ export function addShareButton(scene: Phaser.Scene, label: string, getUrl: () =>
     .on("pointerup", () => {
       if (press.up()) share();
     })
-    .once(Phaser.GameObjects.Events.DESTROY, () => keyboard.off("keydown-S", share));
+    .once(Phaser.GameObjects.Events.DESTROY, () => keyboard.off("keydown-S", onKey));
 
-  keyboard.on("keydown-S", share);
+  keyboard.on("keydown-S", onKey);
 
   return button;
 }
@@ -74,9 +83,13 @@ export function addActionPrompt(scene: Phaser.Scene, label: string, hint: string
   const activate = () => {
     if (activated) return;
     activated = true;
-    keyboard.off("keydown-SPACE", activate);
-    keyboard.off("keydown-ENTER", activate);
+    keyboard.off("keydown-SPACE", onKey);
+    keyboard.off("keydown-ENTER", onKey);
     action();
+  };
+  // 前の画面から押し続けたキーのリピートや、Ctrl+Enter などのショートカットでは実行しない（#62）
+  const onKey = (event: KeyboardEvent) => {
+    if (isPlainKeyPress(event)) activate();
   };
 
   const button = scene.add
@@ -91,8 +104,8 @@ export function addActionPrompt(scene: Phaser.Scene, label: string, hint: string
     .setInteractive({ useHandCursor: true })
     .on("pointerdown", activate);
 
-  keyboard.on("keydown-SPACE", activate);
-  keyboard.on("keydown-ENTER", activate);
+  keyboard.on("keydown-SPACE", onKey);
+  keyboard.on("keydown-ENTER", onKey);
 
   const hintText = scene.add
     .text(CENTER_X, ACTION_HINT_Y, hint, {
