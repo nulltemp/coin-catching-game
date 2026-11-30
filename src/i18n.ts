@@ -41,20 +41,28 @@ const en: typeof ja = {
 };
 
 const messages = { ja, en };
-type Language = keyof typeof messages;
+export type Language = keyof typeof messages;
 
 function isLanguage(value: string | null): value is Language {
   return value === "ja" || value === "en";
 }
 
+// 保存した言語があればそれを、なければブラウザの言語設定（ja で始まれば日本語、それ以外は英語）を使う。
+// index.html の「読み込み中」の表示を差し替えるインラインスクリプトにも同じ判定を手書きしているので、
+// 判定を変えたら両方直す（片方だけだと読み込み中の表示とゲーム内の言語が食い違う）
+export function detectLanguage(saved: string | null, navigatorLanguage: string): Language {
+  if (isLanguage(saved)) return saved;
+  return navigatorLanguage.toLowerCase().startsWith("ja") ? "ja" : "en";
+}
+
 function loadLanguage(): Language {
+  let saved: string | null = null;
   try {
-    const saved = localStorage.getItem(LANGUAGE_KEY);
-    if (isLanguage(saved)) return saved;
+    saved = localStorage.getItem(LANGUAGE_KEY);
   } catch {
     // localStorageが使えない環境ではブラウザの言語設定に従う
   }
-  return navigator.language.toLowerCase().startsWith("ja") ? "ja" : "en";
+  return detectLanguage(saved, navigator.language);
 }
 
 function saveLanguage(value: Language) {

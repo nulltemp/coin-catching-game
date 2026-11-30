@@ -68,6 +68,7 @@ PR と `master` への push では、GitHub Actions（`.github/workflows/ci.yml`
 │   ├── difficulty.ts         # 難易度の計算（レベル・出現間隔・初速）
 │   ├── share.ts              # X の投稿画面の URL の生成
 │   ├── press.ts              # ボタンの上で押し始めて離したかの判定（シェアボタン用）
+│   ├── keys.ts               # キー操作の判定（キーリピート・修飾キー付きの押下を無視する）
 │   ├── *.test.ts             # 上の純粋なロジックの単体テスト（Vitest）
 │   └── i18n.ts               # 日本語・英語の文言と言語の判定・切り替え
 ├── public/
