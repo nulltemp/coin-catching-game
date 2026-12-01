@@ -38,7 +38,7 @@ npm run dev
 | ------------------- | ------------------------------------- |
 | `npm run build`     | `dist/` に本番用ビルドを出力          |
 | `npm run preview`   | ビルド済みの `dist/` をローカルで配信 |
-| `npm run typecheck` | `tsc --noEmit` で型チェックのみ実行   |
+| `npm run typecheck` | `tsc --noEmit` で型チェックのみ実行（`src/` と `vite.config.ts`） |
 | `npm test`          | Vitest で単体テストを1回実行          |
 
 単体テストは Vitest で、Phaser に依存しない純粋なロジック（`src/*.test.ts`）を対象にしています（詳しくは CLAUDE.md）。リンターは設定されていません。
@@ -84,7 +84,8 @@ PR と `master` への push では、GitHub Actions（`.github/workflows/ci.yml`
 ├── ROADMAP.md               # 収益化の検討と対応済みの TODO（未対応の課題は GitHub Issues）
 ├── CLAUDE.md                # Claude Code 向けの開発メモ
 ├── vite.config.ts           # Vite の設定（チャンクサイズ警告の閾値、ビルド時の sitemap.xml の生成）
-└── tsconfig.json
+├── tsconfig.json            # 型チェックの設定（src/）
+└── tsconfig.node.json       # vite.config.ts の型チェックの設定
 ```
 
 ## アーキテクチャ概要

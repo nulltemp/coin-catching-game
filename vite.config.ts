@@ -1,7 +1,6 @@
 import { execSync } from "node:child_process";
 import { defineConfig, type Plugin } from "vite";
-
-const SITE_URL = "https://coin-catching-game.nulltemp.com/";
+import { SITE_URL } from "./src/share";
 
 // 最後のコミットの日付（YYYY-MM-DD）。git の履歴が使えないときはビルド日にする
 function lastModified(): string {
