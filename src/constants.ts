@@ -5,6 +5,10 @@ export const CENTER_X = GAME_WIDTH / 2;
 export const HUD_MARGIN = 16; // 画面端から HUD テキストまでの余白
 export const HIGH_SCORE_Y = 56; // スコア（32px）の下に並べるハイスコアの Y 座標
 export const PLAYER_Y = GAME_HEIGHT - 50;
+// 結果画面のシェアボタンの下端の Y 座標。index.html のプライバシーポリシーのリンク（.site-footer、画面右下に固定、
+// 下端から約 23px）は結果画面で表示されるため、4:3 に近い画面で canvas の右下と重ならないよう HUD_MARGIN より上に置く（#68）。
+// 40 なら canvas の拡大率が 0.6 以上（canvas の高さ 360px 以上）であればリンクより上になる
+export const SHARE_BUTTON_BOTTOM = GAME_HEIGHT - 40;
 
 // スタート画面・結果画面の各要素の中心の Y 座標
 export const TITLE_Y = 190;

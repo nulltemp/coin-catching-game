@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { ACTION_BUTTON_Y, ACTION_HINT_Y, CENTER_X, FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH, HUD_MARGIN } from "./constants";
+import { ACTION_BUTTON_Y, ACTION_HINT_Y, CENTER_X, FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH, HUD_MARGIN, SHARE_BUTTON_BOTTOM } from "./constants";
 import { t, toggleLanguage } from "./i18n";
 import { isPlainKeyPress } from "./keys";
 import { createPressTracker } from "./press";
@@ -37,7 +37,7 @@ export function addLanguageButton(scene: Phaser.Scene, onSwitch: () => void) {
   return button;
 }
 
-// 右下にシェアボタンを置く。ボタンと S キーのどちらでも getUrl() の URL（X の投稿画面）を新しいタブで開く。
+// 右下（プライバシーポリシーのリンクと重ならないよう SHARE_BUTTON_BOTTOM まで上げた位置）にシェアボタンを置く。ボタンと S キーのどちらでも getUrl() の URL（X の投稿画面）を新しいタブで開く。
 // スマホでは pointerdown がユーザー操作として扱われずポップアップがブロックされるため、ボタンは pointerup で開く。
 // ただしボタンの上で押し始めたときだけ開く（プレイ中から押し続けた指を離しただけで X が開かないようにする、#59）。
 // ボタンを destroy すると S キーの割り当ても外れる
@@ -53,7 +53,7 @@ export function addShareButton(scene: Phaser.Scene, label: string, getUrl: () =>
   const press = createPressTracker();
 
   const button = scene.add
-    .text(GAME_WIDTH - HUD_MARGIN, GAME_HEIGHT - HUD_MARGIN, label, {
+    .text(GAME_WIDTH - HUD_MARGIN, SHARE_BUTTON_BOTTOM, label, {
       fontFamily: FONT_FAMILY,
       fontSize: "20px",
       color: "#0ff",
