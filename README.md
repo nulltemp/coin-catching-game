@@ -97,7 +97,7 @@ PR と `master` への push では、GitHub Actions（`.github/workflows/ci.yml`
 - `level` / `levelText` — 経過時間から `updateLevel` で算出。レベルに応じてコインの出現間隔（1000ms→最短400ms）と初速が変化
 - `score` / `scoreText` — コインと `player` が重なる（`collectCoin`）たびに加算
 - `remainingTime` / `timerText` — 1秒ごとにカウントダウンし、0になると `endGame` を呼びゲームを停止
-- `generateCoin` は`scheduleSpawn` と `collectCoin`（コイン取得時の即時補充）の両方から呼ばれる
+- `generateCoin` は `scheduleSpawn` からだけ呼ばれる（コイン取得時の補充は、うまいプレイヤーほどコインが増えるため廃止した。#7）
 - コインは画面の下端（`GAME_HEIGHT`、y=600）を超えると `update` 内で破棄される
 
 アセット（`assets/player.png`, `assets/coin.png`）は `preload` 内で `public/assets/` を参照しており、dev / build のどちらでも同じ相対パスで配信されます。

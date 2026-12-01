@@ -233,6 +233,6 @@ export class PlayScene extends Phaser.Scene {
     coin.destroy();
     this.score += 1;
     this.scoreText.setText(t.score(this.score));
-    this.generateCoin(); // 新しいコインを生成
+    // キャッチ時の補充はしない（うまいプレイヤーほどコインが増え、レベルによる出現間隔の調整が効かなくなるため、#7）
   }
 }

@@ -46,7 +46,7 @@ The game uses Phaser's arcade physics on a logical 800×600 canvas (`GAME_WIDTH`
 - `player` — a sprite near the bottom; moves left/right with arrow keys, or toward the pointer while touching / holding the mouse. Gravity disabled, immovable.
 - `coins` — a physics group; `scheduleSpawn` spawns coins at random X positions at the top and reschedules itself, with the delay (`spawnDelay` in `src/difficulty.ts`) shrinking as `level` rises. Coins fall under the world gravity (`GRAVITY_Y`) plus an initial velocity (`coinInitialVelocity`) that grows with `level`.
 - `level` — derived from elapsed time in `updateLevel` via `levelAt` (`src/difficulty.ts`; every `LEVEL_DURATION` seconds).
-- `score` / `scoreText` — incremented when `player` overlaps a coin (`collectCoin`), which also spawns a replacement coin via `generateCoin`.
+- `score` / `scoreText` — incremented when `player` overlaps a coin (`collectCoin`). Catching a coin spawns no replacement (removed in #7, since it gave better players more coins and blunted the level-based spawn delay), so `generateCoin` is called only from `scheduleSpawn`.
 - `remainingTime` — counts down from `TIME_LIMIT` (20s); at 0, `endGame` stops timers, pauses physics, saves the high score, and after `RESTART_PROMPT_DELAY` shows a restart button (Space / Enter also restart).
 - `highScore` — persisted in `localStorage` (`src/highScore.ts`).
 
