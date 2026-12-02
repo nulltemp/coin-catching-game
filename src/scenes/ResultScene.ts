@@ -10,7 +10,9 @@ import {
   SCENE_PLAY,
   SCENE_RESULT,
 } from "../constants";
-import { t } from "../i18n";
+import { track } from "../analytics";
+import { shareEvent } from "../analyticsEvents";
+import { currentLanguage, t } from "../i18n";
 import { shareUrl } from "../share";
 import { addActionPrompt, addLanguageButton, addShareButton } from "../ui";
 import type { PlayData, PlayScene } from "./PlayScene";
@@ -44,7 +46,10 @@ export class ResultScene extends Phaser.Scene {
 
     this.time.delayedCall(RESTART_PROMPT_DELAY, () => {
       // 結果を X でシェアする。文面は押した時点の言語で作る
-      const shareButton = addShareButton(this, t.share, () => shareUrl(t.shareText(score)));
+      const shareButton = addShareButton(this, t.share, () => {
+        track(shareEvent(score, currentLanguage()));
+        return shareUrl(t.shareText(score));
+      });
 
       const [button, hintText] = addActionPrompt(this, t.playAgain, t.restartHint, () => {
         languageButton.destroy();

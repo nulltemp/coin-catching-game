@@ -87,6 +87,11 @@ export function applyPageLanguage() {
   }
 }
 
+// 現在の言語（GA4 のイベントに付ける）
+export function currentLanguage(): Language {
+  return language;
+}
+
 export function toggleLanguage() {
   language = language === "ja" ? "en" : "ja";
   t = messages[language];

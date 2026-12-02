@@ -17,7 +17,9 @@ import {
 } from "../constants";
 import { coinInitialVelocity, levelAt, spawnDelay } from "../difficulty";
 import { loadHighScore, saveHighScore } from "../highScore";
-import { t } from "../i18n";
+import { track } from "../analytics";
+import { gameEndEvent, gameStartEvent } from "../analyticsEvents";
+import { currentLanguage, t } from "../i18n";
 import type { ResultData } from "./ResultScene";
 
 export interface PlayData {
@@ -44,6 +46,9 @@ export class PlayScene extends Phaser.Scene {
   private level = 1;
   private remainingTime = TIME_LIMIT;
   private isPlaying = false;
+  // ページを開いてから何回目のプレイか。create（リスタート）ではリセットしない（GA4 のリトライ率用、#26）
+  private playNumber = 0;
+  private startedAt = 0;
 
   constructor() {
     super(SCENE_PLAY);
@@ -137,6 +142,9 @@ export class PlayScene extends Phaser.Scene {
 
   startGame() {
     this.setPlaying(true);
+    this.playNumber += 1;
+    this.startedAt = this.time.now;
+    track(gameStartEvent(this.playNumber, currentLanguage()));
 
     // コインを生成するタイマー（レベルに応じて間隔が変わるので毎回スケジュールし直す）
     this.scheduleSpawn();
@@ -186,6 +194,16 @@ export class PlayScene extends Phaser.Scene {
       saveHighScore(this.highScore);
       this.highScoreText.setText(t.highScore(this.highScore));
     }
+
+    track(
+      gameEndEvent({
+        playNumber: this.playNumber,
+        score: this.score,
+        level: this.level,
+        isNewRecord,
+        durationMs: this.time.now - this.startedAt,
+      })
+    );
 
     const result: ResultData = { score: this.score, highScore: this.highScore, isNewRecord };
     this.scene.launch(SCENE_RESULT, result);
