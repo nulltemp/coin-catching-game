@@ -69,6 +69,8 @@ PR と `master` への push では、GitHub Actions（`.github/workflows/ci.yml`
 │   ├── share.ts              # X の投稿画面の URL の生成
 │   ├── press.ts              # ボタンの上で押し始めて離したかの判定（シェアボタン用）
 │   ├── keys.ts               # キー操作の判定（キーリピート・修飾キー付きの押下を無視する）
+│   ├── analytics.ts          # GA4 へのイベント送信（本番のホスト名でだけ送る）
+│   ├── analyticsEvents.ts    # GA4 に送るゲームのイベントの組み立て
 │   ├── *.test.ts             # 上の純粋なロジックの単体テスト（Vitest）
 │   └── i18n.ts               # 日本語・英語の文言と言語の判定・切り替え
 ├── public/
@@ -99,5 +101,7 @@ PR と `master` への push では、GitHub Actions（`.github/workflows/ci.yml`
 - `remainingTime` / `timerText` — 1秒ごとにカウントダウンし、0になると `endGame` を呼びゲームを停止
 - `generateCoin` は `scheduleSpawn` からだけ呼ばれる（コイン取得時の補充は、うまいプレイヤーほどコインが増えるため廃止した。#7）
 - コインは画面の下端（`GAME_HEIGHT`、y=600）を超えると `update` 内で破棄される
+
+ゲームの開始・終了・シェアのときに、GA4 にイベント（`ccg_game_start`・`ccg_game_end`・`ccg_share`）を送ります。GA4 のプロパティを nulltemp.com と共有しているため `ccg_` の接頭辞を付けており、送るのはスコア・レベル・何回目のプレイか・言語などの数値と決まった値だけで、個人情報は送りません。`index.html` のタグが本番のホスト名でだけ `gtag` を定義するので、開発サーバー・`npm run preview`・プレビューのデプロイからは何も送られません。
 
 アセット（`assets/player.png`, `assets/coin.png`）は `preload` 内で `public/assets/` を参照しており、dev / build のどちらでも同じ相対パスで配信されます。
