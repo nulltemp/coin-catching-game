@@ -17,6 +17,7 @@ import {
 } from "../constants";
 import { coinInitialVelocity, levelAt, spawnDelay } from "../difficulty";
 import { loadHighScore, saveHighScore } from "../highScore";
+import { announce } from "../announce";
 import { track } from "../analytics";
 import { gameEndEvent, gameStartEvent } from "../analyticsEvents";
 import { currentLanguage, t } from "../i18n";
@@ -145,6 +146,8 @@ export class PlayScene extends Phaser.Scene {
     this.playNumber += 1;
     this.startedAt = this.time.now;
     track(gameStartEvent(this.playNumber, currentLanguage()));
+    // 開始だけを読み上げる（毎秒の残り時間は読み上げると操作の邪魔になるので伝えない、#81）
+    announce(t.announceStart(this.remainingTime));
 
     // コインを生成するタイマー（レベルに応じて間隔が変わるので毎回スケジュールし直す）
     this.scheduleSpawn();

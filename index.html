@@ -133,8 +133,12 @@
       <li>PC：← / → キーで移動（マウスを押したままでも移動できます）</li>
       <li>スマホ・タブレット：画面をタッチした位置へ移動</li>
       <li>コインに触れるとスコア+1。時間が0になるとゲームオーバー</li>
+      <li>キーボード：Space / Enter でスタート・リスタート、L キーで言語（日本語 / English）の切り替え、結果画面の S キーでスコアを X にシェア</li>
     </ul>
   </main>
+  <!-- canvas の中の画面はスクリーンリーダーに伝わらないので、スタート画面・ゲームの開始・結果画面で文言を書き込んで読み上げる（src/announce.ts、#81）。
+       #loading と違い、ゲームが始まっても消さない -->
+  <div id="announcer" class="visually-hidden" role="status" aria-live="polite"></div>
   <footer class="site-footer">
     <a href="https://nulltemp.com/privacy/">プライバシーポリシー</a>
   </footer>
