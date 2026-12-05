@@ -18,7 +18,7 @@ Phaser 4 と TypeScript で作られた、シンプルなコインキャッチ�
 
 ## セットアップ
 
-依存パッケージをインストールします。
+Node 24 以上（`.node-version`）が必要です。依存パッケージをインストールします。
 
 ```bash
 npm install
@@ -43,7 +43,7 @@ npm run dev
 
 単体テストは Vitest で、Phaser に依存しない純粋なロジック（`src/*.test.ts`）を対象にしています（詳しくは CLAUDE.md）。リンターは設定されていません。
 
-PR と `master` への push では、GitHub Actions（`.github/workflows/ci.yml`）が型チェック（`npm run typecheck`）・テスト（`npm test`）・ビルド（`npm run build`）を実行します。依存パッケージと GitHub Actions の更新は Dependabot（`.github/dependabot.yml`）が月1回確認します。
+PR と `develop`・`master` への push では、GitHub Actions（`.github/workflows/ci.yml`）が型チェック（`npm run typecheck`）・テスト（`npm test`）・ビルド（`npm run build`）を実行します。依存パッケージと GitHub Actions の更新は Dependabot（`.github/dependabot.yml`）が月1回確認します。
 
 ## 技術スタック
 

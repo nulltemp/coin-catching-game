@@ -15,7 +15,7 @@ updates:
         update-types: ["version-update:semver-major"]
       # @types/node のメジャーは Node のメジャーに対応する。実行環境は .node-version（24）なので、
       # それより新しいメジャーに上げると Node 24 にない API の型まで通ってしまう。
-      # .node-version を上げるときに一緒に手で上げる（#74）
+      # .node-version を上げるときに、package.json の engines と一緒に手で上げる（#74・#82）
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
 
