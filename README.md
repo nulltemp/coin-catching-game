@@ -41,10 +41,11 @@ npm run dev
 | `npm run preview`   | ビルド済みの `dist/` をローカルで配信 |
 | `npm run typecheck` | `tsc --noEmit` で型チェックのみ実行（`src/` と `vite.config.ts`） |
 | `npm test`          | Vitest で単体テストを1回実行          |
+| `npm run test:e2e`  | Playwright でゲームの流れの E2E テストを実行（ビルドしてから `vite preview` で配信） |
 
-単体テストは Vitest で、Phaser に依存しない純粋なロジック（`src/*.test.ts`）を対象にしています（詳しくは CLAUDE.md）。リンターは設定されていません。
+単体テストは Vitest で、Phaser に依存しない純粋なロジック（`src/*.test.ts`）を対象にしています。E2E テスト（`e2e/*.e2e.ts`）は Playwright で、スタート・プレイ・結果・リスタートと言語の切り替えをデスクトップとモバイル（Pixel 7）で確かめます。初めて実行する環境では `npx playwright install chromium` でブラウザを入れてください（詳しくは CLAUDE.md）。リンターは設定されていません。
 
-PR と `develop`・`master` への push では、GitHub Actions（`.github/workflows/ci.yml`）が型チェック（`npm run typecheck`）・テスト（`npm test`）・ビルド（`npm run build`）を実行します。依存パッケージと GitHub Actions の更新は Dependabot（`.github/dependabot.yml`）が月1回確認します。
+PR と `develop`・`master` への push では、GitHub Actions（`.github/workflows/ci.yml`）が型チェック（`npm run typecheck`）・テスト（`npm test`）・ビルド（`npm run build`）と E2E テスト（`npm run test:e2e`）を実行します。依存パッケージと GitHub Actions の更新は Dependabot（`.github/dependabot.yml`）が月1回確認します。
 
 ## 技術スタック
 
@@ -75,6 +76,8 @@ PR と `develop`・`master` への push では、GitHub Actions（`.github/workf
 │   ├── analyticsEvents.ts    # GA4 に送るゲームのイベントの組み立て
 │   ├── *.test.ts             # 上の純粋なロジックの単体テスト（Vitest）
 │   └── i18n.ts               # 日本語・英語の文言と言語の判定・切り替え
+├── e2e/                     # Playwright の E2E テスト（*.e2e.ts）と共通のフィクスチャ（fixtures.ts）
+├── playwright.config.ts     # E2E テストの設定
 ├── public/
 │   ├── assets/                # player.png, coin.png などの静的アセット
 │   ├── apple-touch-icon.png   # ホーム画面に追加したときのアイコン（180px）
