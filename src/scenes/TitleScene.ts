@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { CENTER_X, FONT_FAMILY, INSTRUCTIONS_Y, SCENE_PLAY, SCENE_TITLE, TIME_LIMIT, TITLE_Y } from "../constants";
+import { announce } from "../announce";
 import { t } from "../i18n";
 import { addActionPrompt, addLanguageButton } from "../ui";
 import type { PlayData, PlayScene } from "./PlayScene";
@@ -27,6 +28,9 @@ export class TitleScene extends Phaser.Scene {
         align: "center",
       })
       .setOrigin(0.5);
+
+    // canvas の中の文言とキー操作はスクリーンリーダーに伝わらないので読み上げる（言語の切り替えでもこのシーンが作り直されて読み上げ直す、#81）
+    announce(t.announceTitle(TIME_LIMIT));
 
     // 言語の切り替え（PlayScene ごと作り直して全ての文言を更新し、スタート画面を再表示する）
     const languageButton = addLanguageButton(this, () => {
