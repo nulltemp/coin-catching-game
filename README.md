@@ -43,7 +43,7 @@ npm run dev
 | `npm test`          | Vitest で単体テストを1回実行          |
 | `npm run test:e2e`  | Playwright でゲームの流れの E2E テストを実行（ビルドしてから `vite preview` で配信） |
 
-単体テストは Vitest で、Phaser に依存しない純粋なロジック（`src/*.test.ts`）を対象にしています。E2E テスト（`e2e/*.e2e.ts`）は Playwright で、スタート・プレイ・結果・リスタートと言語の切り替えをデスクトップとモバイル（Pixel 7）で確かめます。初めて実行する環境では `npx playwright install chromium` でブラウザを入れてください（詳しくは CLAUDE.md）。リンターは設定されていません。
+単体テストは Vitest で、Phaser に依存しない純粋なロジック（`src/*.test.ts`）を対象にしています。E2E テスト（`e2e/*.e2e.ts`）は Playwright で、スタート・プレイ・結果・リスタートと言語の切り替えをデスクトップとモバイル（Pixel 7）で確かめます。`e2e/a11y.e2e.ts` は `@axe-core/playwright` で、スタート画面（日本語・英語）・プレイ中・結果画面と `404.html` の DOM に WCAG 2.x A/AA の違反がないことを、ライト・ダークの両方で確かめます。初めて実行する環境では `npx playwright install chromium` でブラウザを入れてください（詳しくは CLAUDE.md）。リンターは設定されていません。
 
 PR と `develop`・`master` への push では、GitHub Actions（`.github/workflows/ci.yml`）が型チェック（`npm run typecheck`）・テスト（`npm test`）・ビルド（`npm run build`）と E2E テスト（`npm run test:e2e`）を実行します。依存パッケージと GitHub Actions の更新は Dependabot（`.github/dependabot.yml`）が月1回確認します。
 
