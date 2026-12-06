@@ -1,5 +1,17 @@
-import { ACTION_BUTTON_Y, CENTER_X, TIME_LIMIT } from "../src/constants";
-import { announcer, expect, tapCanvas, test } from "./fixtures";
+import { ACTION_BUTTON_Y, CENTER_X, GAME_WIDTH, HUD_MARGIN, SHARE_BUTTON_BOTTOM, TIME_LIMIT } from "../src/constants";
+import { messages } from "../src/i18n";
+import { SITE_URL } from "../src/share";
+import { announcer, expect, gaEvents, openAsProduction, resultScore, sharedUrl, tapCanvas, test } from "./fixtures";
+
+// シェアボタン（右下、src/ui.ts の addShareButton）の中のあたり。右端・下端から少し内側
+const SHARE_BUTTON = { x: GAME_WIDTH - HUD_MARGIN - 40, y: SHARE_BUTTON_BOTTOM - 18 };
+
+// X の投稿画面（src/share.ts の shareUrl）の URL で、文面が text であること
+function expectShareUrl(url: URL, text: string) {
+  expect(url.origin + url.pathname).toBe("https://x.com/intent/post");
+  expect(url.searchParams.get("text")).toBe(text);
+  expect(url.searchParams.get("url")).toBe(SITE_URL);
+}
 
 test("読み込み中の表示が消え、スタート画面の案内が読み上げられる", async ({ page, externalRequests }) => {
   await page.goto("/");
@@ -52,4 +64,83 @@ test("L キーで言語が切り替わり、フッターのリンクと読み上
   await expect(page.locator("canvas")).toBeVisible();
   await expect(link).toHaveText("Privacy Policy");
   await expect(announcer(page)).toContainText("Press Space or Enter to start");
+});
+
+test("本番のホスト名では、1 回遊んで S キーでシェアすると GA4 のイベントが 1 回ずつ送られ、X の投稿画面が新しいタブで開く", async ({
+  page,
+  baseURL,
+  externalRequests,
+}) => {
+  await openAsProduction(page, baseURL!);
+  await expect(announcer(page)).toContainText("Space か Enter でスタート");
+  expect(await page.evaluate(() => typeof (window as { gtag?: unknown }).gtag)).toBe("function");
+  expect(await gaEvents(page)).toEqual([]);
+
+  await page.keyboard.press("Space");
+  await expect(announcer(page)).toHaveText(`スタート。残り${TIME_LIMIT}秒。`);
+  // 制限時間（20 秒）を実際に待つ
+  const score = await resultScore(page);
+
+  const url = await sharedUrl(page, () => page.keyboard.press("s"));
+  expectShareUrl(url, messages.ja.shareText(score));
+
+  const events = await gaEvents(page);
+  expect(events).toEqual([
+    { name: "ccg_game_start", params: { play_number: 1, retry: false, language: "ja" } },
+    {
+      name: "ccg_game_end",
+      params: { play_number: 1, score, level: expect.any(Number), new_record: score > 0, duration_sec: expect.any(Number) },
+    },
+    { name: "ccg_share", params: { score, language: "ja" } },
+  ]);
+  const duration = (events[1].params as { duration_sec: number }).duration_sec;
+  expect(duration).toBeGreaterThanOrEqual(TIME_LIMIT - 1);
+  expect(duration).toBeLessThanOrEqual(TIME_LIMIT + 1);
+
+  // 外へのリクエストは（止めた）gtag.js と、シェアで開いたタブの X だけ
+  expect(externalRequests.filter((request) => !request.startsWith("https://www.googletagmanager.com/gtag/js"))).toEqual([
+    url.href,
+  ]);
+});
+
+test("結果画面のシェアボタンで X の投稿画面が開き、言語を切り替えると文面も変わる。プレイ中から押し続けて離しただけでは開かない", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(announcer(page)).toContainText("Space か Enter でスタート");
+  await page.keyboard.press("Space");
+  await expect(announcer(page)).toHaveText(`スタート。残り${TIME_LIMIT}秒。`);
+
+  const box = (await page.locator("canvas").boundingBox())!;
+  const toPage = ({ x, y }: { x: number; y: number }) => ({
+    x: box.x + (box.width * x) / GAME_WIDTH,
+    y: box.y + (box.height * y) / 600,
+  });
+  const touch = test.info().project.use.hasTouch;
+  if (!touch) {
+    // プレイ中にマウスを押し、結果画面のシェアボタンの上で離しても開かない（#59）
+    const start = toPage({ x: CENTER_X, y: 400 });
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+  }
+  const score = await resultScore(page);
+  if (!touch) {
+    const opened: string[] = [];
+    page.context().on("page", (popup) => opened.push(popup.url()));
+    const button = toPage(SHARE_BUTTON);
+    await page.mouse.move(button.x, button.y, { steps: 5 });
+    await page.mouse.up();
+    // 開くならすぐ開くので、少し待ってから確かめる
+    await page.waitForTimeout(500);
+    expect(opened).toEqual([]);
+  }
+
+  const url = await sharedUrl(page, () => tapCanvas(page, SHARE_BUTTON.x, SHARE_BUTTON.y));
+  expectShareUrl(url, messages.ja.shareText(score));
+
+  // L キーで英語にすると、シェアの文面も英語になる
+  await page.keyboard.press("l");
+  await expect(announcer(page)).toContainText(`Game over. Score ${score}.`);
+  const englishUrl = await sharedUrl(page, () => page.keyboard.press("s"));
+  expectShareUrl(englishUrl, messages.en.shareText(score));
 });
