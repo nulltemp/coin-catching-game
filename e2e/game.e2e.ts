@@ -1,7 +1,20 @@
+import type { Page } from "@playwright/test";
 import { ACTION_BUTTON_Y, CENTER_X, GAME_WIDTH, HUD_MARGIN, SHARE_BUTTON_BOTTOM, TIME_LIMIT } from "../src/constants";
 import { messages } from "../src/i18n";
 import { SITE_URL } from "../src/share";
-import { announcer, expect, gaEvents, openAsProduction, resultScore, sharedUrl, tapCanvas, test } from "./fixtures";
+import {
+  announcer,
+  expect,
+  gaEvents,
+  highScoreOf,
+  openAsProduction,
+  resultScore,
+  savedHighScore,
+  seedHighScore,
+  sharedUrl,
+  tapCanvas,
+  test,
+} from "./fixtures";
 
 // シェアボタン（右下、src/ui.ts の addShareButton）の中のあたり。右端・下端から少し内側
 const SHARE_BUTTON = { x: GAME_WIDTH - HUD_MARGIN - 40, y: SHARE_BUTTON_BOTTOM - 18 };
@@ -143,4 +156,51 @@ test("結果画面のシェアボタンで X の投稿画面が開き、言語�
   await expect(announcer(page)).toContainText(`Game over. Score ${score}.`);
   const englishUrl = await sharedUrl(page, () => page.keyboard.press("s"));
   expectShareUrl(englishUrl, messages.en.shareText(score));
+});
+
+// スタート画面から Space で 1 回遊び、制限時間（20 秒）を実際に待って結果のスコアを返す
+async function playOnce(page: Page) {
+  await expect(announcer(page)).toContainText("Space か Enter でスタート");
+  await page.keyboard.press("Space");
+  await expect(announcer(page)).toHaveText(`スタート。残り${TIME_LIMIT}秒。`);
+  return resultScore(page);
+}
+
+test("保存済みのハイスコアより低いスコアでは新記録にならず、保存値も変わらない", async ({ page }) => {
+  await seedHighScore(page, "999");
+  await page.goto("/");
+  const score = await playOnce(page);
+  expect(score).toBeLessThan(999);
+  expect(await highScoreOf(page)).toBe(999);
+  await expect(announcer(page)).not.toContainText(messages.ja.newRecord);
+  expect(await savedHighScore(page)).toBe("999");
+});
+
+test("壊れたハイスコアは 0 として扱われ、遊んだスコアが保存され、再読み込みしても残る", async ({ page }) => {
+  // 制限時間（20 秒）を 2 回待つので、既定の 60 秒では足りない
+  test.setTimeout(120_000);
+  await seedHighScore(page, "12abc");
+  await page.goto("/");
+  const first = await playOnce(page);
+  expect(await highScoreOf(page)).toBe(first);
+  if (first > 0) {
+    await expect(announcer(page)).toContainText(messages.ja.newRecord);
+    expect(await savedHighScore(page)).toBe(String(first));
+  } else {
+    // スコア 0 は新記録にならない（0 > 0 ではない）ので保存されず、壊れた値が残る
+    await expect(announcer(page)).not.toContainText(messages.ja.newRecord);
+    expect(await savedHighScore(page)).toBe("12abc");
+  }
+
+  // 再読み込みすると保存したハイスコアを読み込み、もう 1 回遊んだ結果のハイスコアは 2 回の大きいほうになる
+  await page.reload();
+  const second = await playOnce(page);
+  const best = Math.max(first, second);
+  expect(await highScoreOf(page)).toBe(best);
+  if (second > first) {
+    await expect(announcer(page)).toContainText(messages.ja.newRecord);
+  } else {
+    await expect(announcer(page)).not.toContainText(messages.ja.newRecord);
+  }
+  expect(await savedHighScore(page)).toBe(best > 0 ? String(best) : "12abc");
 });

@@ -90,3 +90,30 @@ export async function resultScore(page: Page) {
   if (!match) throw new Error("スコアが読み上げられていない");
   return Number(match[1]);
 }
+
+// 結果画面の読み上げ（t.announceResult）からハイスコアを読む。resultScore のあとに呼ぶ
+export async function highScoreOf(page: Page) {
+  const match = /ハイスコア (\d+)/.exec((await announcer(page).textContent()) ?? "");
+  if (!match) throw new Error("ハイスコアが読み上げられていない");
+  return Number(match[1]);
+}
+
+// localStorage に保存されたハイスコア（src/highScore.ts）
+export const HIGH_SCORE_KEY = "coin-catching-game-high-score";
+
+// ページを開く前に、ハイスコアの保存値を入れておく。再読み込みでは入れ直さない（ゲームが保存した値を確かめるため）ので、
+// 同じタブで 1 回だけ入れたことを sessionStorage に残す
+export async function seedHighScore(page: Page, value: string) {
+  await page.addInitScript(
+    ([key, saved]) => {
+      if (sessionStorage.getItem("e2e-high-score-seeded")) return;
+      sessionStorage.setItem("e2e-high-score-seeded", "1");
+      localStorage.setItem(key, saved);
+    },
+    [HIGH_SCORE_KEY, value]
+  );
+}
+
+export function savedHighScore(page: Page) {
+  return page.evaluate((key) => localStorage.getItem(key), HIGH_SCORE_KEY);
+}
