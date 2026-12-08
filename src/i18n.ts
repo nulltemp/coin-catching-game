@@ -59,7 +59,7 @@ function isLanguage(value: string | null): value is Language {
 }
 
 // 保存した言語があればそれを、なければブラウザの言語設定（ja で始まれば日本語、それ以外は英語）を使う。
-// index.html の「読み込み中」の表示を差し替えるインラインスクリプトにも同じ判定を手書きしているので、
+// index.html の「読み込み中」の表示を差し替える public/loading.js にも同じ判定を手書きしているので、
 // 判定を変えたら両方直す（片方だけだと読み込み中の表示とゲーム内の言語が食い違う）
 export function detectLanguage(saved: string | null, navigatorLanguage: string): Language {
   if (isLanguage(saved)) return saved;

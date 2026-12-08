@@ -1,10 +1,38 @@
-import { test as base, expect, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { test as base, expect, type Page, type Route } from "@playwright/test";
 import { SITE_URL } from "../src/share";
 
+// public/_headers の /* のヘッダー（CSP を含む、#95）。vite preview は _headers を読まないので、
+// 下の hostingHeaders でテストが開くページに付け、本番と同じ CSP の下で動かす
+export const HOSTING_HEADERS: Record<string, string> = (() => {
+  const text = readFileSync(new URL("../public/_headers", import.meta.url), "utf8");
+  const block = text.split(/\n(?=\S)/).find((rule) => rule.startsWith("/*\n"));
+  if (block === undefined) throw new Error("public/_headers に /* の規則がない");
+  return Object.fromEntries(
+    block
+      .trim()
+      .split(/\n\s*/)
+      .slice(1)
+      .map((line) => {
+        const colon = line.indexOf(":");
+        return [line.slice(0, colon).trim(), line.slice(colon + 1).trim()];
+      })
+  );
+})();
+
+// ページ（document）のリクエストに、url（省略時はリクエストの URL）の応答へ _headers のヘッダーを足して返す
+async function fulfillWithHostingHeaders(route: Route, url?: string) {
+  const response = await route.fetch(url === undefined ? undefined : { url });
+  const headers =
+    route.request().resourceType() === "document" ? { ...response.headers(), ...HOSTING_HEADERS } : response.headers();
+  await route.fulfill({ response, headers });
+}
+
 // 他のオリジンへのリクエストはすべて止めて記録し（GA などを CI から送らない、送っていないことを確かめる）、
-// ページのエラー（pageerror）が出たらテストを失敗させる。
+// 手元のサーバーのページには _headers のヘッダー（CSP を含む）を付け、
+// ページのエラー（pageerror）や CSP の違反（Chromium がコンソールに出すエラー）が出たらテストを失敗させる。
 // page.route ではなく context.route なので、シェアで window.open した新しいタブ（別の Page）のリクエストも止まる（#87）
-export const test = base.extend<{ externalRequests: string[] }>({
+export const test = base.extend<{ externalRequests: string[]; hostingHeaders: void }>({
   // auto: 使わないテストでも外部へのリクエストを止める
   externalRequests: [
     async ({ context, baseURL }, use) => {
@@ -21,11 +49,29 @@ export const test = base.extend<{ externalRequests: string[] }>({
     },
     { auto: true },
   ],
+  hostingHeaders: [
+    async ({ context, baseURL }, use) => {
+      const origin = new URL(baseURL!).origin;
+      await context.route(
+        (url) => url.origin === origin,
+        (route) => (route.request().resourceType() === "document" ? fulfillWithHostingHeaders(route) : route.fallback())
+      );
+      await use();
+    },
+    { auto: true },
+  ],
   page: async ({ page }, use) => {
     const errors: Error[] = [];
+    const cspViolations: string[] = [];
     page.on("pageerror", (error) => errors.push(error));
+    page.on("console", (message) => {
+      if (message.type() === "error" && message.text().includes("Content Security Policy")) {
+        cspViolations.push(message.text());
+      }
+    });
     await use(page);
     expect(errors, "ページのエラー").toEqual([]);
+    expect(cspViolations, "CSP の違反").toEqual([]);
   },
 });
 
@@ -48,13 +94,13 @@ export function announcer(page: Page) {
   return page.locator("#announcer");
 }
 
-// 本番のホスト名（SITE_URL）でページを開く。index.html はこのホスト名でだけ gtag を定義するので、GA4 のイベントを確かめられる。
-// SITE_URL へのリクエストは手元のサーバーに回し、gtag.js（googletagmanager.com）は fixtures の context.route で止めたままにする
+// 本番のホスト名（SITE_URL）でページを開く。public/ga.js はこのホスト名でだけ gtag を定義するので、GA4 のイベントを確かめられる。
+// SITE_URL へのリクエストは手元のサーバーに回し（ページには _headers のヘッダーを付ける）、
+// gtag.js（googletagmanager.com）は fixtures の context.route で止めたままにする
 export async function openAsProduction(page: Page, baseURL: string) {
   const production = SITE_URL.replace(/\/$/, "");
   await page.route(`${production}/**`, async (route) => {
-    const url = route.request().url().replace(production, baseURL);
-    await route.fulfill({ response: await route.fetch({ url }) });
+    await fulfillWithHostingHeaders(route, route.request().url().replace(production, baseURL));
   });
   await page.goto(SITE_URL);
 }

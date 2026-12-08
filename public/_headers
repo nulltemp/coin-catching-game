@@ -1,10 +1,14 @@
 # Cloudflare Pages のレスポンスヘッダー（https://developers.cloudflare.com/pages/configuration/headers/）
 # X-Frame-Options / CSP の frame-ancestors は、ポータルへの載せ方（#25）を決めてから付けるか判断する。
-# CSP は GA のホストを許可する必要があるため、まだ付けていない。
+# CSP（#95）: スクリプトは自サイトのファイル（Vite の /bundle/*.js・public/ga.js・public/loading.js）と GA4 の gtag.js だけ。
+# インラインのスクリプト・<style>・style 属性は許さない（Phaser が canvas に付けるスタイルは CSSOM なので対象外）。
+# img-src の data: は Phaser の既定のテクスチャ、blob: は Phaser が画像を読み込むときの URL.createObjectURL のため。
+# 外部の読み込み先やインラインのスクリプトを足すなら、ここも直す。
 
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://*.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com; style-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'
 
 # Vite がファイル名にハッシュを付けるファイル（vite.config.ts の build.assetsDir）なので、ずっとキャッシュしてよい。
 # /assets/ の player.png・coin.png はハッシュなしで、差し替えたときに古いままにならないよう対象外にしている

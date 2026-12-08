@@ -135,7 +135,7 @@ export class PlayScene extends Phaser.Scene {
     this.levelText.setText(t.level(this.level));
   }
 
-  // プレイ中はフッターのリンク（プライバシーポリシー）を誤タップしないよう、body のクラスで隠す（index.html の CSS）
+  // プレイ中はフッターのリンク（プライバシーポリシー）を誤タップしないよう、body のクラスで隠す（src/style.css）
   private setPlaying(value: boolean) {
     this.isPlaying = value;
     document.body.classList.toggle("is-playing", value);
