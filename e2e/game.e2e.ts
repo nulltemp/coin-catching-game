@@ -36,6 +36,22 @@ test("読み込み中の表示が消え、スタート画面の案内が読み�
   expect(externalRequests).toEqual([]);
 });
 
+test("読み込み中の表示は public/loading.js が言語に合わせて出し、JS が無効なら出さない（#95）", async ({ page, browser }) => {
+  // ゲーム本体の JS を止め、読み込み中の表示が消えないようにする
+  await page.route("**/bundle/*.js", (route) => route.abort());
+  await page.goto("/");
+  await expect(page.locator("#loading")).toBeVisible();
+  await expect(page.locator("#loading")).toHaveText("読み込み中…");
+  await page.evaluate(() => localStorage.setItem("coin-catching-game-language", "en"));
+  await page.reload();
+  await expect(page.locator("#loading")).toHaveText("Loading…");
+
+  const noScript = await browser.newPage({ javaScriptEnabled: false });
+  await noScript.goto(test.info().project.use.baseURL!);
+  await expect(noScript.locator("#loading")).toBeHidden();
+  await noScript.close();
+});
+
 test("Space でスタートし、制限時間のあとに結果画面になり、Space でリスタートできる", async ({ page, externalRequests }) => {
   await page.goto("/");
   await expect(announcer(page)).toContainText("Space か Enter でスタート");

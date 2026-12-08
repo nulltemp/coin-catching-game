@@ -75,7 +75,8 @@ PR と `develop`・`master` への push では、GitHub Actions（`.github/workf
 │   ├── analytics.ts          # GA4 へのイベント送信（本番のホスト名でだけ送る）
 │   ├── analyticsEvents.ts    # GA4 に送るゲームのイベントの組み立て
 │   ├── *.test.ts             # 上の純粋なロジックの単体テスト（Vitest）
-│   └── i18n.ts               # 日本語・英語の文言と言語の判定・切り替え
+│   ├── i18n.ts               # 日本語・英語の文言と言語の判定・切り替え
+│   └── style.css             # index.html のスタイル（CSP のためインラインにしない）
 ├── e2e/                     # Playwright の E2E テスト（*.e2e.ts）と共通のフィクスチャ（fixtures.ts）
 ├── playwright.config.ts     # E2E テストの設定
 ├── public/
@@ -83,7 +84,10 @@ PR と `develop`・`master` への push では、GitHub Actions（`.github/workf
 │   ├── apple-touch-icon.png   # ホーム画面に追加したときのアイコン（180px）
 │   ├── og-image-v2.png        # SNS シェア用の OGP 画像
 │   ├── 404.html               # 存在しないパスに返すページ（Cloudflare Pages が 404 で返す）
-│   ├── _headers               # Cloudflare Pages のレスポンスヘッダー（nosniff・キャッシュなど）
+│   ├── 404.css                # 404.html のスタイル
+│   ├── ga.js                  # Google Analytics のタグ（本番のホスト名でだけ読み込む）
+│   ├── loading.js             # 読み込み中の表示を言語に合わせて出す
+│   ├── _headers               # Cloudflare Pages のレスポンスヘッダー（nosniff・CSP・キャッシュなど）
 │   └── robots.txt
 ├── .github/
 │   ├── workflows/ci.yml       # CI（型チェック・テスト・ビルド）
@@ -107,6 +111,6 @@ PR と `develop`・`master` への push では、GitHub Actions（`.github/workf
 - `generateCoin` は `scheduleSpawn` からだけ呼ばれる（コイン取得時の補充は、うまいプレイヤーほどコインが増えるため廃止した。#7）
 - コインは画面の下端（`GAME_HEIGHT`、y=600）を超えると `update` 内で破棄される
 
-ゲームの開始・終了・シェアのときに、GA4 にイベント（`ccg_game_start`・`ccg_game_end`・`ccg_share`）を送ります。GA4 のプロパティを nulltemp.com と共有しているため `ccg_` の接頭辞を付けており、送るのはスコア・レベル・何回目のプレイか・言語などの数値と決まった値だけで、個人情報は送りません。`index.html` のタグが本番のホスト名でだけ `gtag` を定義するので、開発サーバー・`npm run preview`・プレビューのデプロイからは何も送られません。
+ゲームの開始・終了・シェアのときに、GA4 にイベント（`ccg_game_start`・`ccg_game_end`・`ccg_share`）を送ります。GA4 のプロパティを nulltemp.com と共有しているため `ccg_` の接頭辞を付けており、送るのはスコア・レベル・何回目のプレイか・言語などの数値と決まった値だけで、個人情報は送りません。`public/ga.js` が本番のホスト名でだけ `gtag` を定義するので、開発サーバー・`npm run preview`・プレビューのデプロイからは何も送られません。
 
 アセット（`assets/player.png`, `assets/coin.png`）は `preload` 内で `public/assets/` を参照しており、dev / build のどちらでも同じ相対パスで配信されます。
