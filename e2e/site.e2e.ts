@@ -109,6 +109,23 @@ test("404.html は noindex で、トップページへのリンクがある", as
   await expect(page.locator('a[href="/"]').first()).toBeVisible();
 });
 
+// プライバシーポリシーは nulltemp.com の共通ページではなく、このサイトの /privacy/ に置く
+test("/privacy/ にこのサイトのプライバシーポリシーがあり、トップページのフッターからリンクしている", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".site-footer a")).toHaveAttribute("href", "/privacy/");
+  await expect(page.locator('link[rel="privacy-policy"]')).toHaveAttribute("href", "/privacy/");
+
+  const response = await page.goto("/privacy/");
+  expect(response?.ok()).toBe(true);
+  await expect(page.getByRole("heading", { level: 1, name: "プライバシーポリシー" })).toBeVisible();
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${SITE_URL}privacy/`);
+  // 保存しているもの（localStorage）と GA に送るゲームの情報を書いている
+  await expect(page.getByRole("main")).toContainText("ハイスコアと表示言語");
+  await expect(page.getByRole("main")).toContainText("シェアボタンの利用");
+  await expect(page.locator("#en")).toHaveAttribute("lang", "en");
+  await expect(page.locator('a[href="/"]').last()).toBeVisible();
+});
+
 test("robots.txt は sitemap.xml を指し、sitemap.xml には canonical の URL と最後の更新日がある", async ({ request }) => {
   const robots = await request.get("/robots.txt");
   expect(robots.ok()).toBe(true);
