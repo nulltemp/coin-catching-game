@@ -5,7 +5,7 @@ import { messages } from "../src/i18n";
 import { announcer, expect, test } from "./fixtures";
 
 // axe-core で DOM のアクセシビリティの問題（コントラスト不足、名前のないリンク、lang の誤りなど）を検出する（#86）。
-// ゲーム本体は canvas なので axe が見るのは index.html の DOM（#announcer・#loading・フッターのリンク・visually hidden の説明など）と 404.html。
+// ゲーム本体は canvas なので axe が見るのは index.html の DOM（#announcer・#loading・フッターのリンク・visually hidden の説明など）と 404.html・/privacy/。
 // WCAG 2.x の A・AA に当たるルールだけを使う。違反はルールを外さずに直し、どうしても外すときは disableRules でそのルールだけを外して理由を書く。
 // なお、フッターのリンク（#888）は canvas に重なっているため、axe は背景色を決められずコントラストを「要確認（incomplete）」にし、違反としては数えない。
 // 黒背景（#000）に対して約 5.9:1 なので、文字色を変えるときは手で確かめる
@@ -49,6 +49,12 @@ for (const colorScheme of ["light", "dark"] as const) {
       // 結果画面（フッターのリンクがまた出る）
       await expect(announcer(page)).toContainText("Game over", { timeout: (TIME_LIMIT + 10) * 1000 });
       await expect(page.locator(".site-footer")).toBeVisible();
+      await expectNoViolations(page);
+    });
+
+    test("/privacy/", async ({ page }) => {
+      await page.goto("/privacy/");
+      await expect(page.getByRole("heading", { level: 1, name: "プライバシーポリシー" })).toBeVisible();
       await expectNoViolations(page);
     });
 
