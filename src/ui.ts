@@ -87,7 +87,8 @@ export function addActionPrompt(scene: Phaser.Scene, label: string, hint: string
     keyboard.off("keydown-ENTER", onKey);
     action();
   };
-  // 前の画面から押し続けたキーのリピートや、Ctrl+Enter などのショートカットでは実行しない（#62）
+  // 前の画面から押し続けたキーのリピートや、Ctrl+Enter などのショートカットでは実行しない（#62）。
+  // フッターのリンクにフォーカスがあるときの Enter（リンク先への移動）でも実行しない（#98）
   const onKey = (event: KeyboardEvent) => {
     if (isPlainKeyPress(event)) activate();
   };

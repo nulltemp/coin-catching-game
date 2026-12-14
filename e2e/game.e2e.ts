@@ -95,6 +95,45 @@ test("L キーで言語が切り替わり、フッターのリンクと読み上
   await expect(announcer(page)).toContainText("Press Space or Enter to start");
 });
 
+test("フッターのリンクにフォーカスして Space・Enter を押してもゲームは始まらず、Enter でリンク先に移る（#98）", async ({
+  page,
+  baseURL,
+}) => {
+  // 本番のホスト名で開き、ccg_game_start が送られないことを dataLayer で確かめる
+  await openAsProduction(page, baseURL!);
+  await expect(announcer(page)).toContainText("Space か Enter でスタート");
+  const link = page.locator(".site-footer a");
+  await link.focus();
+  await expect(link).toBeFocused();
+
+  // Space はリンクの上では何もしない（ゲームも始まらない）
+  await page.keyboard.press("Space");
+  // L・S もリンクの上では効かない（言語は日本語のまま）
+  await page.keyboard.press("l");
+
+  // Enter はリンクを押す（click）。いったん移動を止め（preventDefault）、ゲームが始まらないことを確かめる
+  await link.evaluate((element) => {
+    element.addEventListener(
+      "click",
+      (event) => {
+        event.preventDefault();
+        element.dataset.clicked = "true";
+      },
+      { once: true }
+    );
+  });
+  await page.keyboard.press("Enter");
+  await expect(link).toHaveAttribute("data-clicked", "true");
+  // 始まるならすぐ始まるので、少し待ってから確かめる
+  await page.waitForTimeout(500);
+  await expect(announcer(page)).toContainText("Space か Enter でスタート");
+  expect(await gaEvents(page)).toEqual([]);
+
+  // 止めなければ、Enter でリンク先（このサイトのプライバシーポリシー）に移る
+  await page.keyboard.press("Enter");
+  await page.waitForURL(`${SITE_URL}privacy/`);
+});
+
 test("本番のホスト名では、1 回遊んで S キーでシェアすると GA4 のイベントが 1 回ずつ送られ、X の投稿画面が新しいタブで開く", async ({
   page,
   baseURL,
