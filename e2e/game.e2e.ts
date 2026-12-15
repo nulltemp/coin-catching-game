@@ -95,21 +95,13 @@ test("L キーで言語が切り替わり、フッターのリンクと読み上
   await expect(announcer(page)).toContainText("Press Space or Enter to start");
 });
 
-test("フッターのリンクにフォーカスして Space・Enter を押してもゲームは始まらず、Enter でリンク先に移る（#98）", async ({
-  page,
-  baseURL,
-}) => {
+test("フッターのリンクにフォーカスして Enter を押すとゲームは始まらず、リンク先に移る（#98）", async ({ page, baseURL }) => {
   // 本番のホスト名で開き、ccg_game_start が送られないことを dataLayer で確かめる
   await openAsProduction(page, baseURL!);
   await expect(announcer(page)).toContainText("Space か Enter でスタート");
   const link = page.locator(".site-footer a");
   await link.focus();
   await expect(link).toBeFocused();
-
-  // Space はリンクの上では何もしない（ゲームも始まらない）
-  await page.keyboard.press("Space");
-  // L・S もリンクの上では効かない（言語は日本語のまま）
-  await page.keyboard.press("l");
 
   // Enter はリンクを押す（click）。いったん移動を止め（preventDefault）、ゲームが始まらないことを確かめる
   await link.evaluate((element) => {
@@ -132,6 +124,26 @@ test("フッターのリンクにフォーカスして Space・Enter を押し�
   // 止めなければ、Enter でリンク先（このサイトのプライバシーポリシー）に移る
   await page.keyboard.press("Enter");
   await page.waitForURL(`${SITE_URL}privacy/`);
+});
+
+test("フッターのリンクにフォーカスしたあとも、L で言語が切り替わり、Space でゲームが始まる（#103）", async ({ page }) => {
+  await page.goto("/");
+  await expect(announcer(page)).toContainText("Space か Enter でスタート");
+  const link = page.locator(".site-footer a");
+  await link.focus();
+  await expect(link).toBeFocused();
+
+  // L・Space はリンクの既定の動作と重ならないので、ゲームに届く
+  await page.keyboard.press("l");
+  await expect(link).toHaveText("Privacy Policy");
+  await expect(announcer(page)).toContainText("Press Space or Enter to start");
+  await expect(link).toBeFocused();
+
+  await page.keyboard.press("Space");
+  await expect(announcer(page)).toHaveText(`Start. ${TIME_LIMIT} seconds left.`);
+  // Space でページはスクロールせず（body は overflow: hidden）、リンク先にも移らない
+  expect(await page.evaluate(() => [window.scrollX, window.scrollY])).toEqual([0, 0]);
+  expect(new URL(page.url()).pathname).toBe("/");
 });
 
 test("本番のホスト名では、1 回遊んで S キーでシェアすると GA4 のイベントが 1 回ずつ送られ、X の投稿画面が新しいタブで開く", async ({
