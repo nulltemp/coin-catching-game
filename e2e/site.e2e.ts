@@ -122,6 +122,15 @@ test("/privacy/ にこのサイトのプライバシーポリシーがあり、�
   // 保存しているもの（localStorage）と GA に送るゲームの情報を書いている
   await expect(page.getByRole("main")).toContainText("ハイスコアと表示言語");
   await expect(page.getByRole("main")).toContainText("シェアボタンの利用");
+  // 各イベントで送る項目（src/analyticsEvents.ts）を書いている（#104）
+  await expect(page.getByRole("main")).toContainText("ゲームの開始：何回目のプレイか（2回目以降はリトライかどうか）、表示言語");
+  await expect(page.getByRole("main")).toContainText(
+    "ゲームの終了：何回目のプレイか、スコア、到達したレベル、ハイスコアを更新したか、プレイ時間",
+  );
+  await expect(page.getByRole("main")).toContainText("シェアボタンの利用：スコア、表示言語");
+  await expect(page.locator("#en")).toContainText(
+    "game end (which play it is, score, level reached, whether it was a new high score, play time)",
+  );
   await expect(page.locator("#en")).toHaveAttribute("lang", "en");
   await expect(page.locator('a[href="/"]').last()).toBeVisible();
 });
