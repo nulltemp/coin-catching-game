@@ -6,6 +6,7 @@ import {
   announcer,
   expect,
   gaEvents,
+  HIGH_SCORE_KEY,
   highScoreOf,
   openAsProduction,
   resultScore,
@@ -237,6 +238,21 @@ test("保存済みのハイスコアより低いスコアでは新記録にな�
   await seedHighScore(page, "999");
   await page.goto("/");
   const score = await playOnce(page);
+  expect(score).toBeLessThan(999);
+  expect(await highScoreOf(page)).toBe(999);
+  await expect(announcer(page)).not.toContainText(messages.ja.newRecord);
+  expect(await savedHighScore(page)).toBe("999");
+});
+
+test("プレイ中に別のタブがハイスコアを保存しても、終了時に上書きせず新記録にもならない（#102）", async ({ page }) => {
+  await seedHighScore(page, "0");
+  await page.goto("/");
+  await expect(announcer(page)).toContainText("Space か Enter でスタート");
+  await page.keyboard.press("Space");
+  await expect(announcer(page)).toHaveText(`スタート。残り${TIME_LIMIT}秒。`);
+  // 別のタブが大きなハイスコアを保存したのと同じ状態にする
+  await page.evaluate((key) => localStorage.setItem(key, "999"), HIGH_SCORE_KEY);
+  const score = await resultScore(page);
   expect(score).toBeLessThan(999);
   expect(await highScoreOf(page)).toBe(999);
   await expect(announcer(page)).not.toContainText(messages.ja.newRecord);

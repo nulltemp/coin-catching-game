@@ -16,7 +16,7 @@ import {
   TIME_LIMIT,
 } from "../constants";
 import { coinInitialVelocity, levelAt, spawnDelay } from "../difficulty";
-import { loadHighScore, saveHighScore } from "../highScore";
+import { loadHighScore, saveHighScore, settleHighScore } from "../highScore";
 import { announce } from "../announce";
 import { track } from "../analytics";
 import { gameEndEvent, gameStartEvent } from "../analyticsEvents";
@@ -68,6 +68,8 @@ export class PlayScene extends Phaser.Scene {
     this.score = 0;
     this.remainingTime = TIME_LIMIT;
     this.level = 1;
+    // 別のタブで更新されたハイスコアを HUD に出すため、リスタートや言語の切り替えのたびに読み直す（#102）
+    this.highScore = Math.max(this.highScore, loadHighScore());
     this.setPlaying(false);
 
     // プレイヤーの作成
@@ -191,12 +193,12 @@ export class PlayScene extends Phaser.Scene {
     this.countdownEvent?.remove();
     this.physics.pause();
 
-    const isNewRecord = this.score > this.highScore;
-    if (isNewRecord) {
-      this.highScore = this.score;
-      saveHighScore(this.highScore);
-      this.highScoreText.setText(t.highScore(this.highScore));
-    }
+    // 別のタブで更新されたハイスコアを消さないよう、保存値を読み直してから比べる（#102）
+    const settled = settleHighScore(this.score, this.highScore, loadHighScore());
+    const { isNewRecord } = settled;
+    this.highScore = settled.highScore;
+    if (isNewRecord) saveHighScore(this.highScore);
+    this.highScoreText.setText(t.highScore(this.highScore));
 
     track(
       gameEndEvent({
