@@ -1,5 +1,13 @@
 import type { Page } from "@playwright/test";
-import { ACTION_BUTTON_Y, CENTER_X, GAME_WIDTH, HUD_MARGIN, SHARE_BUTTON_BOTTOM, TIME_LIMIT } from "../src/constants";
+import {
+  ACTION_BUTTON_Y,
+  CENTER_X,
+  COIN_SPAWN_MARGIN,
+  GAME_WIDTH,
+  HUD_MARGIN,
+  SHARE_BUTTON_BOTTOM,
+  TIME_LIMIT,
+} from "../src/constants";
 import { messages } from "../src/i18n";
 import { SITE_URL } from "../src/share";
 import {
@@ -8,11 +16,13 @@ import {
   gaEvents,
   HIGH_SCORE_KEY,
   highScoreOf,
+  holdCanvas,
   openAsProduction,
   resultScore,
   savedHighScore,
   seedHighScore,
   sharedUrl,
+  steerCoins,
   tapCanvas,
   test,
 } from "./fixtures";
@@ -76,6 +86,45 @@ test("スタートボタンを押してもスタートする", async ({ page }) 
   await expect(announcer(page)).toContainText("Space か Enter でスタート");
   await tapCanvas(page, CENTER_X, ACTION_BUTTON_Y);
   await expect(announcer(page)).toHaveText(`スタート。残り${TIME_LIMIT}秒。`);
+});
+
+// 操作しなければ取れないコインの範囲（#97）。プレイヤー（幅 32px）は CENTER_X から始まるので、
+// 中央から 60px 以上離した範囲にだけコインを落とせば、動かないプレイヤーには触れない（触れるのは中心どうしが 32px 未満のとき）
+const LEFT_COINS = { from: COIN_SPAWN_MARGIN, to: CENTER_X - 60 };
+const RIGHT_COINS = { from: CENTER_X + 60, to: GAME_WIDTH - COIN_SPAWN_MARGIN };
+
+for (const { key, coins } of [
+  { key: "ArrowLeft", coins: LEFT_COINS },
+  { key: "ArrowRight", coins: RIGHT_COINS },
+]) {
+  test(`${key} を押すとプレイヤーがその向きに動き、コインに触れるとスコアが増える（#97）`, async ({ page }) => {
+    test.skip(!!test.info().project.use.hasTouch, "キーボードの操作はデスクトップで確かめる");
+    await page.goto("/");
+    await expect(announcer(page)).toContainText("Space か Enter でスタート");
+    // コインを中央から離れた片側にだけ、間をあけずに落とす。動かなければスコアは 0 のまま
+    await steerCoins(page, coins.from, coins.to);
+    await page.keyboard.press("Space");
+    await expect(announcer(page)).toHaveText(`スタート。残り${TIME_LIMIT}秒。`);
+    // 0.5 秒（PLAYER_SPEED 300 で約 150px）押してから離し、コインの落ちる範囲の中で止める。
+    // 範囲の中であればどこで止まってもコインに触れるので、押していた時間が 0.1〜1 秒ほどずれても結果は変わらない
+    await page.keyboard.down(key);
+    await page.waitForTimeout(500);
+    await page.keyboard.up(key);
+    expect(await resultScore(page)).toBeGreaterThan(0);
+  });
+}
+
+test("押したままの位置（マウス・タッチ）へプレイヤーが動き、コインに触れるとスコアが増える（#97）", async ({ page }) => {
+  await page.goto("/");
+  await expect(announcer(page)).toContainText("Space か Enter でスタート");
+  await steerCoins(page, LEFT_COINS.from, LEFT_COINS.to);
+  await page.keyboard.press("Space");
+  await expect(announcer(page)).toHaveText(`スタート。残り${TIME_LIMIT}秒。`);
+  // コインの落ちる範囲の中（左下の言語ボタンとは重ならない高さ）を押し続ける
+  const release = await holdCanvas(page, 200, 300);
+  const score = await resultScore(page);
+  await release();
+  expect(score).toBeGreaterThan(0);
 });
 
 test("L キーで言語が切り替わり、フッターのリンクと読み上げの言語が変わり、再読み込みしても保たれる", async ({ page }) => {
@@ -259,31 +308,32 @@ test("プレイ中に別のタブがハイスコアを保存しても、終了�
   expect(await savedHighScore(page)).toBe("999");
 });
 
-test("壊れたハイスコアは 0 として扱われ、遊んだスコアが保存され、再読み込みしても残る", async ({ page }) => {
+test("壊れたハイスコアは 0 として扱われ、遊んだスコアが新記録として保存され、再読み込みしても残る", async ({ page }) => {
   // 制限時間（20 秒）を 2 回待つので、既定の 60 秒では足りない
   test.setTimeout(120_000);
   await seedHighScore(page, "12abc");
   await page.goto("/");
-  const first = await playOnce(page);
+  // 1 回目は押し続けてコインを取り、必ずスコアを 1 以上にする（#97）
+  await expect(announcer(page)).toContainText("Space か Enter でスタート");
+  await steerCoins(page, LEFT_COINS.from, LEFT_COINS.to);
+  await page.keyboard.press("Space");
+  await expect(announcer(page)).toHaveText(`スタート。残り${TIME_LIMIT}秒。`);
+  const release = await holdCanvas(page, 200, 300);
+  const first = await resultScore(page);
+  await release();
+  expect(first).toBeGreaterThan(0);
   expect(await highScoreOf(page)).toBe(first);
-  if (first > 0) {
-    await expect(announcer(page)).toContainText(messages.ja.newRecord);
-    expect(await savedHighScore(page)).toBe(String(first));
-  } else {
-    // スコア 0 は新記録にならない（0 > 0 ではない）ので保存されず、壊れた値が残る
-    await expect(announcer(page)).not.toContainText(messages.ja.newRecord);
-    expect(await savedHighScore(page)).toBe("12abc");
-  }
+  await expect(announcer(page)).toContainText(messages.ja.newRecord);
+  expect(await savedHighScore(page)).toBe(String(first));
 
-  // 再読み込みすると保存したハイスコアを読み込み、もう 1 回遊んだ結果のハイスコアは 2 回の大きいほうになる
+  // 再読み込みすると保存したハイスコアを読み込む。2 回目は操作せず、コインを中央から離して落とすのでスコアは 0 になり、
+  // ハイスコアは 1 回目のまま、新記録にもならない
   await page.reload();
+  await expect(announcer(page)).toContainText("Space か Enter でスタート");
+  await steerCoins(page, LEFT_COINS.from, LEFT_COINS.to);
   const second = await playOnce(page);
-  const best = Math.max(first, second);
-  expect(await highScoreOf(page)).toBe(best);
-  if (second > first) {
-    await expect(announcer(page)).toContainText(messages.ja.newRecord);
-  } else {
-    await expect(announcer(page)).not.toContainText(messages.ja.newRecord);
-  }
-  expect(await savedHighScore(page)).toBe(best > 0 ? String(best) : "12abc");
+  expect(second).toBe(0);
+  expect(await highScoreOf(page)).toBe(first);
+  await expect(announcer(page)).not.toContainText(messages.ja.newRecord);
+  expect(await savedHighScore(page)).toBe(String(first));
 });
