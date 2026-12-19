@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { test as base, expect, type Page, type Route } from "@playwright/test";
+import { COIN_SPAWN_MARGIN, GAME_HEIGHT, GAME_WIDTH } from "../src/constants";
 import { SITE_URL } from "../src/share";
 
 // public/_headers の /* のヘッダー（CSP を含む、#95）。vite preview は _headers を読まないので、
@@ -162,4 +163,42 @@ export async function seedHighScore(page: Page, value: string) {
 
 export function savedHighScore(page: Page) {
   return page.evaluate((key) => localStorage.getItem(key), HIGH_SCORE_KEY);
+}
+
+// 落ちてくるコインの X 座標（論理座標）を from から to まで step ずつ、端まで行ったら from に戻して順に出す（#97）。
+// コインの X は PlayScene.generateCoin の Phaser.Math.Between（Math.random を使う）で決まるので、ページの Math.random を差し替える。
+// ゲームの中で Math.random を使うのは generateCoin だけなので、ゲームのコードにテスト用の口を作らずに済む。
+// step をプレイヤー・コインの幅（どちらも 32px）より小さくすれば、範囲のどこにプレイヤーがいてもいずれかのコインに触れる
+export async function steerCoins(page: Page, from: number, to: number, step = 30) {
+  await page.evaluate(
+    ({ from, to, step, min, max }) => {
+      let x = from;
+      Math.random = () => {
+        const value = (x - min + 0.5) / (max - min + 1);
+        x = x + step > to ? from : x + step;
+        return value;
+      };
+    },
+    { from, to, step, min: COIN_SPAWN_MARGIN, max: GAME_WIDTH - COIN_SPAWN_MARGIN }
+  );
+}
+
+// canvas の論理座標 (x, y) を押したままにする（デスクトップはマウス、モバイルはタッチ）。離す関数を返す。
+// プレイヤーは押している位置の X に向かって動く（PlayScene.update の pointer.isDown）
+export async function holdCanvas(page: Page, x: number, y: number) {
+  const box = await page.locator("canvas").boundingBox();
+  if (!box) throw new Error("canvas がない");
+  const point = { x: box.x + (box.width * x) / GAME_WIDTH, y: box.y + (box.height * y) / GAME_HEIGHT };
+  if (test.info().project.use.hasTouch) {
+    // page.touchscreen には tap しかないので、押したままにするには CDP でタッチを送る
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });
+    return async () => {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await cdp.detach();
+    };
+  }
+  await page.mouse.move(point.x, point.y);
+  await page.mouse.down();
+  return () => page.mouse.up();
 }
