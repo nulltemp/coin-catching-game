@@ -22,10 +22,13 @@ export interface GameEndInput {
   score: number;
   level: number;
   isNewRecord: boolean;
-  durationMs: number; // ゲームの時計（Phaser の time.now）で測ったプレイ時間
+  durationMs: number; // PlayScene.startGame から endGame までの Phaser の time.now の差
 }
 
-// ゲームの終了。duration_sec は通常 TIME_LIMIT 前後になる（タブを隠すと Phaser の時計も止まる）
+// ゲームの終了。duration_sec は、タブを隠さずに遊んだときはほぼ常に TIME_LIMIT（20 秒）になる。
+// Phaser の time.now はゲームループ（requestAnimationFrame）の時刻そのままで、タブを隠してループが止まっても
+// 戻ったときに performance.now() に合わせ直されるので、隠していた時間を含む（残り時間などのタイマーは delta で進むので止まる）。
+// 何を測るかは #92 で決める
 export function gameEndEvent({ playNumber, score, level, isNewRecord, durationMs }: GameEndInput): AnalyticsEvent {
   return {
     name: "ccg_game_end",

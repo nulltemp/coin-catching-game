@@ -18,6 +18,12 @@ const ja = {
   shareText: (score: number) => `コインキャッチゲームでスコア ${score} を出したよ！`,
   switchLanguage: "English (L)", // 切り替え先の言語名と、切り替えのキー
   privacyPolicy: "プライバシーポリシー",
+  // スクリーンリーダー向けの読み上げ（index.html の #announcer に書き込む、#81）。画面に表示する文言とは別に、操作できるキーも伝える
+  announceTitle: (seconds: number) =>
+    `コインキャッチゲーム。${seconds}秒でコインをたくさんキャッチしよう。← → キーで移動。Space か Enter でスタート、L で English に切り替え。`,
+  announceStart: (seconds: number) => `スタート。残り${seconds}秒。`,
+  announceResult: (score: number, highScore: number, isNewRecord: boolean) =>
+    `ゲームオーバー。スコア ${score}。${isNewRecord ? "新記録！" : ""}ハイスコア ${highScore}。Space か Enter でもう一度プレイ、S で X にシェア、L で English に切り替え。`,
 };
 
 const en: typeof ja = {
@@ -38,9 +44,14 @@ const en: typeof ja = {
   shareText: (score: number) => `I scored ${score} in Coin Catching Game!`,
   switchLanguage: "日本語 (L)",
   privacyPolicy: "Privacy Policy",
+  announceTitle: (seconds: number) =>
+    `Coin Catching Game. Catch as many coins as you can in ${seconds} seconds. Move with the left and right arrow keys. Press Space or Enter to start, or L to switch to Japanese.`,
+  announceStart: (seconds: number) => `Start. ${seconds} seconds left.`,
+  announceResult: (score: number, highScore: number, isNewRecord: boolean) =>
+    `Game over. Score ${score}. ${isNewRecord ? "New record! " : ""}High score ${highScore}. Press Space or Enter to play again, S to share on X, or L to switch to Japanese.`,
 };
 
-const messages = { ja, en };
+export const messages = { ja, en };
 export type Language = keyof typeof messages;
 
 function isLanguage(value: string | null): value is Language {
@@ -48,7 +59,7 @@ function isLanguage(value: string | null): value is Language {
 }
 
 // 保存した言語があればそれを、なければブラウザの言語設定（ja で始まれば日本語、それ以外は英語）を使う。
-// index.html の「読み込み中」の表示を差し替えるインラインスクリプトにも同じ判定を手書きしているので、
+// index.html の「読み込み中」の表示を差し替える public/loading.js にも同じ判定を手書きしているので、
 // 判定を変えたら両方直す（片方だけだと読み込み中の表示とゲーム内の言語が食い違う）
 export function detectLanguage(saved: string | null, navigatorLanguage: string): Language {
   if (isLanguage(saved)) return saved;

@@ -6,7 +6,7 @@ declare global {
   }
 }
 
-// GA4 にイベントを送る。window.gtag は index.html が本番のホスト名でだけ定義するので、
+// GA4 にイベントを送る。window.gtag は public/ga.js（index.html から読み込む）が本番のホスト名でだけ定義するので、
 // 開発サーバーや npm run preview、Cloudflare Pages のプレビューでは何も送らない
 export function track(event: AnalyticsEvent) {
   if (typeof window.gtag !== "function") return;

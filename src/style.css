@@ -1,0 +1,61 @@
+/* index.html のスタイル。CSP（public/_headers）の style-src 'self' のため、インラインの <style> ではなくファイルにしている（#95） */
+body {
+  margin: 0;
+  padding: 0;
+  background-color: #000000;
+  overflow: hidden;
+}
+/* ゲーム画面の上ではドラッグやピンチでページがスクロール・拡大しないようにする。
+   body 全体には付けないので、ゲーム画面の外（左右・上下の余白やフッター）ではピンチ拡大できる */
+canvas {
+  touch-action: none;
+}
+/* JS の読み込み中に表示し、ゲームの最初の画面ができたら消す（src/scenes/PlayScene.ts の create） */
+.loading {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ccc;
+  font: 20px/1.4 sans-serif;
+  pointer-events: none;
+}
+/* index.html では hidden で置き、public/loading.js が文言を入れてから出す（JS が無効なら出さない）。
+   .loading の display: flex が UA の [hidden] より優先されるので、明示的に隠す */
+.loading[hidden] {
+  display: none;
+}
+/* ゲーム画面の邪魔にならないよう右下隅に小さく表示 */
+.site-footer {
+  position: fixed;
+  right: 8px;
+  bottom: 6px;
+  z-index: 10;
+  font: 12px/1.4 sans-serif;
+}
+/* プレイ中は右下を押したときにリンクが反応してページを離れないよう隠す（src/scenes/PlayScene.ts の setPlaying） */
+body.is-playing .site-footer {
+  visibility: hidden;
+}
+.site-footer a {
+  color: #888;
+  text-decoration: none;
+}
+.site-footer a:hover,
+.site-footer a:focus {
+  color: #ccc;
+  text-decoration: underline;
+}
+/* 見た目には表示せず、検索エンジンとスクリーンリーダー向けにゲーム説明を残す */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

@@ -10,6 +10,7 @@ import {
   SCENE_PLAY,
   SCENE_RESULT,
 } from "../constants";
+import { announce } from "../announce";
 import { track } from "../analytics";
 import { shareEvent } from "../analyticsEvents";
 import { currentLanguage, t } from "../i18n";
@@ -45,6 +46,10 @@ export class ResultScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.time.delayedCall(RESTART_PROMPT_DELAY, () => {
+      // 結果と、ここから使えるキー操作を読み上げる。キーが効くようになるこの時点で伝える（#81）
+      const announceResult = () => announce(t.announceResult(score, highScore, isNewRecord));
+      announceResult();
+
       // 結果を X でシェアする。文面は押した時点の言語で作る
       const shareButton = addShareButton(this, t.share, () => {
         track(shareEvent(score, currentLanguage()));
@@ -65,6 +70,7 @@ export class ResultScene extends Phaser.Scene {
         hintText.setText(t.restartHint);
         shareButton.setText(t.share);
         (this.scene.get(SCENE_PLAY) as PlayScene).refreshHud();
+        announceResult(); // 切り替えた言語で読み上げ直す
       });
     });
   }

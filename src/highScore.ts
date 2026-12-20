@@ -7,6 +7,17 @@ export function parseHighScore(saved: string | null): number {
   return Number.isSafeInteger(value) ? value : 0;
 }
 
+// ゲーム終了時のハイスコアを決める。knownHighScore はこのタブが覚えている値、savedHighScore は終了時に読み直した保存値。
+// 別のタブが開いたあとに保存したハイスコアを、開いたままの古いタブが小さいスコアで上書きしないよう、両方の大きいほうと比べる（#102）
+export function settleHighScore(
+  score: number,
+  knownHighScore: number,
+  savedHighScore: number
+): { highScore: number; isNewRecord: boolean } {
+  const best = Math.max(knownHighScore, savedHighScore);
+  return score > best ? { highScore: score, isNewRecord: true } : { highScore: best, isNewRecord: false };
+}
+
 export function loadHighScore(): number {
   try {
     return parseHighScore(localStorage.getItem(HIGH_SCORE_KEY));

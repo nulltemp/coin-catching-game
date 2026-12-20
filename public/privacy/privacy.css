@@ -1,0 +1,56 @@
+/* public/privacy/index.html のスタイル（CSP の style-src 'self' のためファイルにしている）。配色はゲームと 404.html に合わせた黒背景 */
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background-color: #000000;
+  color: #dddddd;
+  font: 16px/1.8 sans-serif;
+  overflow-wrap: anywhere;
+}
+main {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+h1 {
+  margin: 0 0 24px;
+  font-size: 26px;
+  color: #ffffff;
+}
+h2 {
+  margin: 40px 0 12px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #444444;
+  font-size: 19px;
+  color: #ffffff;
+}
+a {
+  color: #ffd54f;
+}
+.lang-link {
+  margin: 0;
+  text-align: right;
+}
+.dates {
+  margin-top: 48px;
+  text-align: right;
+}
+#en {
+  margin-top: 64px;
+  padding-top: 32px;
+  border-top: 1px solid #444444;
+}
+.back {
+  margin-top: 48px;
+  text-align: center;
+}
+h3 {
+  margin: 32px 0 8px;
+  font-size: 17px;
+  color: #ffffff;
+}
+#en h2 {
+  margin-top: 0;
+}

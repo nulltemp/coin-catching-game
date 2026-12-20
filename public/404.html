@@ -7,33 +7,8 @@
   <title>ページが見つかりません｜コインキャッチゲーム</title>
   <meta name="theme-color" content="#000000">
   <link rel="icon" type="image/png" href="/assets/coin.png">
-  <style>
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background-color: #000000;
-      color: #ccc;
-      font: 16px/1.6 sans-serif;
-      text-align: center;
-    }
-    main {
-      padding: 24px 16px;
-    }
-    h1 {
-      margin: 0 0 16px;
-      font-size: 24px;
-      color: #fff;
-    }
-    p {
-      margin: 0 0 8px;
-    }
-    a {
-      color: #ffd54f;
-    }
-  </style>
+  <!-- CSP（_headers）の style-src 'self' のため、インラインの <style> ではなくファイルにしている（#95） -->
+  <link rel="stylesheet" href="/404.css">
 </head>
 <body>
   <!-- Cloudflare Pages が存在しないパスに 404 で返すページ（これがないと index.html を 200 で返してしまう） -->
