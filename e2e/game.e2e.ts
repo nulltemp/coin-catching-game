@@ -17,6 +17,7 @@ import {
   HIGH_SCORE_KEY,
   highScoreOf,
   holdCanvas,
+  multiTouch,
   openAsProduction,
   resultScore,
   savedHighScore,
@@ -124,6 +125,46 @@ test("押したままの位置（マウス・タッチ）へプレイヤーが�
   const release = await holdCanvas(page, 200, 300);
   const score = await resultScore(page);
   await release();
+  expect(score).toBeGreaterThan(0);
+});
+
+// 2 本の指で触れたときの操作（#112）。左右どちらの指へ動いたかを、反対側にだけ落としたコインで見分ける
+const LEFT_FINGER = { id: 0, x: 200, y: 300 };
+const RIGHT_FINGER = { id: 1, x: 600, y: 300 };
+
+test("左を押したまま右を押すと右へ動き、先に押した左を離しても右の指に付いていく（#112）", async ({ page }) => {
+  test.skip(!test.info().project.use.hasTouch, "2 本指の操作はモバイルで確かめる");
+  await page.goto("/");
+  await expect(announcer(page)).toContainText("Space か Enter でスタート");
+  await steerCoins(page, RIGHT_COINS.from, RIGHT_COINS.to);
+  await page.keyboard.press("Space");
+  await expect(announcer(page)).toHaveText(`スタート。残り${TIME_LIMIT}秒。`);
+  const touch = await multiTouch(page);
+  await touch([LEFT_FINGER]);
+  await page.waitForTimeout(300);
+  await touch([LEFT_FINGER, RIGHT_FINGER]);
+  await page.waitForTimeout(300);
+  await touch([RIGHT_FINGER]);
+  const score = await resultScore(page);
+  await touch([]);
+  expect(score).toBeGreaterThan(0);
+});
+
+test("あとから押した右の指を先に離すと、まだ触れている左の指へ戻る（#112）", async ({ page }) => {
+  test.skip(!test.info().project.use.hasTouch, "2 本指の操作はモバイルで確かめる");
+  await page.goto("/");
+  await expect(announcer(page)).toContainText("Space か Enter でスタート");
+  await steerCoins(page, LEFT_COINS.from, LEFT_COINS.to);
+  await page.keyboard.press("Space");
+  await expect(announcer(page)).toHaveText(`スタート。残り${TIME_LIMIT}秒。`);
+  const touch = await multiTouch(page);
+  // 最初のコインが下に届く（2 秒以上かかる）前に右へ動かし、そこから左へ戻らなければコインに触れないようにする
+  await touch([LEFT_FINGER]);
+  await touch([LEFT_FINGER, RIGHT_FINGER]);
+  await page.waitForTimeout(700);
+  await touch([LEFT_FINGER]);
+  const score = await resultScore(page);
+  await touch([]);
   expect(score).toBeGreaterThan(0);
 });
 
@@ -247,16 +288,30 @@ test("結果画面のシェアボタンで X の投稿画面が開き、言語�
     y: box.y + (box.height * y) / 600,
   });
   const touch = test.info().project.use.hasTouch;
-  if (!touch) {
+  const fingers = touch ? await multiTouch(page) : undefined;
+  if (fingers) {
+    await fingers([{ id: 0, x: CENTER_X, y: 400 }]);
+  } else {
     // プレイ中にマウスを押し、結果画面のシェアボタンの上で離しても開かない（#59）
     const start = toPage({ x: CENTER_X, y: 400 });
     await page.mouse.move(start.x, start.y);
     await page.mouse.down();
   }
   const score = await resultScore(page);
-  if (!touch) {
-    const opened: string[] = [];
-    page.context().on("page", (popup) => opened.push(popup.url()));
+  const opened: string[] = [];
+  page.context().on("page", (popup) => opened.push(popup.url()));
+  if (fingers) {
+    // シェアボタンが出る（RESTART_PROMPT_DELAY、読み上げと同時）のを待って、押し続けた指をボタンの上へ動かす。
+    // 別の指でボタンを押している間に、押し続けた指をボタンの上で離しても開かず、ボタンを押した指を離すと開く（#112）
+    const held = { id: 0, ...SHARE_BUTTON };
+    const pressing = { id: 1, x: SHARE_BUTTON.x + 20, y: SHARE_BUTTON.y };
+    await fingers([held]);
+    await fingers([held, pressing]);
+    await fingers([pressing]);
+    await page.waitForTimeout(500);
+    expect(opened).toEqual([]);
+    expectShareUrl(await sharedUrl(page, () => fingers([])), messages.ja.shareText(score));
+  } else {
     const button = toPage(SHARE_BUTTON);
     await page.mouse.move(button.x, button.y, { steps: 5 });
     await page.mouse.up();
