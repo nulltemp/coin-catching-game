@@ -62,10 +62,10 @@ export function addShareButton(scene: Phaser.Scene, label: string, getUrl: () =>
     })
     .setOrigin(1, 1)
     .setInteractive({ useHandCursor: true })
-    .on("pointerdown", () => press.down())
-    .on("pointerout", () => press.cancel())
-    .on("pointerup", () => {
-      if (press.up()) share();
+    .on("pointerdown", (pointer: Phaser.Input.Pointer) => press.down(pointer.id))
+    .on("pointerout", (pointer: Phaser.Input.Pointer) => press.cancel(pointer.id))
+    .on("pointerup", (pointer: Phaser.Input.Pointer) => {
+      if (press.up(pointer.id)) share();
     })
     .once(Phaser.GameObjects.Events.DESTROY, () => keyboard.off("keydown-S", onKey));
 

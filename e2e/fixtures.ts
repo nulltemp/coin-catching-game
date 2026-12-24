@@ -183,6 +183,37 @@ export async function steerCoins(page: Page, from: number, to: number, step = 30
   );
 }
 
+// 複数の指で canvas に触れる（#112、モバイルのみ）。返す関数に、いま触れている指（id と論理座標）をすべて渡すと、
+// 直前との差から触れた・動かした・離したのタッチを CDP で送る
+export interface Finger {
+  id: number;
+  x: number;
+  y: number;
+}
+
+export async function multiTouch(page: Page) {
+  const box = await page.locator("canvas").boundingBox();
+  if (!box) throw new Error("canvas がない");
+  const cdp = await page.context().newCDPSession(page);
+  const has = (fingers: Finger[], { id }: Finger) => fingers.some((finger) => finger.id === id);
+  let current: Finger[] = [];
+  return async (fingers: Finger[]) => {
+    const added = fingers.some((finger) => !has(current, finger));
+    const removed = current.filter((finger) => !has(fingers, finger));
+    if (added && removed.length > 0) throw new Error("触れる指と離す指は別々に送る");
+    current = fingers;
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: removed.length > 0 ? "touchEnd" : added ? "touchStart" : "touchMove",
+      // touchEnd には離す指だけを渡す（残りの指を渡すと、渡したほうが離れたことになる）
+      touchPoints: (removed.length > 0 ? removed : fingers).map(({ id, x, y }) => ({
+        id,
+        x: box.x + (box.width * x) / GAME_WIDTH,
+        y: box.y + (box.height * y) / GAME_HEIGHT,
+      })),
+    });
+  };
+}
+
 // canvas の論理座標 (x, y) を押したままにする（デスクトップはマウス、モバイルはタッチ）。離す関数を返す。
 // プレイヤーは押している位置の X に向かって動く（PlayScene.update の pointer.isDown）
 export async function holdCanvas(page: Page, x: number, y: number) {
