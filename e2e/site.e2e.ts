@@ -25,7 +25,13 @@ test("_headers で nosniff・Referrer-Policy を全パスに、immutable をハ�
       .map((directive) => directive.trim().split(/\s+/))
       .map(([name, ...values]) => [name, values])
   );
-  const gaHosts = ["https://*.google-analytics.com", "https://*.analytics.google.com", "https://*.googletagmanager.com"];
+  // *.analytics.google.com は analytics.google.com 自体に当てはまらないので、Google の案内どおり *.google.com も要る
+  const gaHosts = [
+    "https://*.google-analytics.com",
+    "https://*.analytics.google.com",
+    "https://*.google.com",
+    "https://*.googletagmanager.com",
+  ];
   expect(directives.get("default-src")).toEqual(["'self'"]);
   expect(directives.get("script-src")).toEqual(["'self'", "https://*.googletagmanager.com"]);
   expect(directives.get("connect-src")).toEqual(["'self'", ...gaHosts]);
