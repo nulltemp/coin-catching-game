@@ -21,6 +21,7 @@ import { announce } from "../announce";
 import { track } from "../analytics";
 import { gameEndEvent, gameStartEvent } from "../analyticsEvents";
 import { currentLanguage, t } from "../i18n";
+import { latestPressed } from "../pointers";
 import type { ResultData } from "./ResultScene";
 
 export interface PlayData {
@@ -217,13 +218,14 @@ export class PlayScene extends Phaser.Scene {
   update() {
     if (!this.isPlaying) return;
 
-    // プレイヤーの移動（キーボード優先、なければタッチ／マウスの位置へ追従）
-    const pointer = this.input.activePointer;
+    // プレイヤーの移動（キーボード優先、なければタッチ／マウスの位置へ追従。
+    // 2 本の指で触れているときは、あとから触れたほうを優先する、#112）
+    const pointer = latestPressed(this.input.manager.pointers);
     if (this.cursors.left.isDown) {
       this.playerBody.setVelocityX(-PLAYER_SPEED);
     } else if (this.cursors.right.isDown) {
       this.playerBody.setVelocityX(PLAYER_SPEED);
-    } else if (pointer.isDown) {
+    } else if (pointer) {
       const dx = pointer.worldX - this.player.x;
       this.playerBody.setVelocityX(Phaser.Math.Clamp(dx * 10, -PLAYER_SPEED, PLAYER_SPEED));
     } else {

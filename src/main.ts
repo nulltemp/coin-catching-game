@@ -14,6 +14,10 @@ const config: Phaser.Types.Core.GameConfig = {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
+  input: {
+    // 既定の 1 だと、2 本目の指が無視される（左右の親指で交互に押すと動かなくなる、#112）
+    activePointers: 2,
+  },
   physics: {
     default: "arcade",
     arcade: {
