@@ -118,3 +118,14 @@ PR と `develop`・`master` への push では、GitHub Actions（`.github/workf
 ゲームの開始・終了・シェアのときに、GA4 にイベント（`ccg_game_start`・`ccg_game_end`・`ccg_share`）を送ります。GA4 のプロパティを nulltemp.com と共有しているため `ccg_` の接頭辞を付けており、送るのはスコア・レベル・何回目のプレイか・言語などの数値と決まった値だけで、個人情報は送りません。`public/ga.js` が本番のホスト名でだけ `gtag` を定義するので、開発サーバー・`npm run preview`・プレビューのデプロイからは何も送られません。
 
 アセット（`assets/player.png`, `assets/coin.png`）は `preload` 内で `public/assets/` を参照しており、dev / build のどちらでも同じ相対パスで配信されます。
+
+## Cloudflare Workers への移行（#116）
+
+いまの本番は Cloudflare Pages（`master` ブランチ）です。`wrangler.jsonc` は Workers で同じ `dist/` を配信するための設定で、切り替えは次の順に行います。
+
+1. Cloudflare のダッシュボードで Worker `coin-catching-game` を作り、このリポジトリをつなぐ。本番のブランチは `master`、ビルドコマンドは空欄、デプロイコマンドは `npx wrangler deploy`、`master` 以外のブランチのコマンドは `npx wrangler preview`
+2. `*.workers.dev` の URL で表示・404・レスポンスヘッダーを確かめる
+3. Pages のカスタムドメイン `coin-catching-game.nulltemp.com` を外し、残っている CNAME を消したら、すぐに Worker の Domains に足す（この間はつながらないことがある）
+4. `wrangler.jsonc` に `routes`（`custom_domain: true`）と `"workers_dev": false` を足し、ドキュメントの「Cloudflare Pages」を直す
+
+戻すときは Worker からドメインを外して Pages に付け直します。確認が終わるまで Pages のプロジェクトは消しません。手元では `npx wrangler dev` で `_headers` と 404 まで確かめられ、`npx wrangler deploy --dry-run` でデプロイせずに中身を確かめられます。
