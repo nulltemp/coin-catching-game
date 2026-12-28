@@ -1,4 +1,4 @@
-# Cloudflare Pages のレスポンスヘッダー（https://developers.cloudflare.com/pages/configuration/headers/）
+# Cloudflare Workers の静的アセットのレスポンスヘッダー（https://developers.cloudflare.com/workers/static-assets/headers/）
 # X-Frame-Options / CSP の frame-ancestors は、ポータルへの載せ方（#25）を決めてから付けるか判断する。
 # CSP（#95）: スクリプトは自サイトのファイル（Vite の /bundle/*.js・public/ga.js・public/loading.js）と GA4 の gtag.js だけ。
 # インラインのスクリプト・<style>・style 属性は許さない（Phaser が canvas に付けるスタイルは CSSOM なので対象外）。

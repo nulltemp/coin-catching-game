@@ -1,7 +1,7 @@
 import { SITE_URL } from "../src/share";
 import { expect, HOSTING_HEADERS, test } from "./fixtures";
 
-// 配信するファイル（#87）。vite preview は _headers・404.html を Cloudflare Pages のようには扱わないので、配信されたファイルの中身を確かめる
+// 配信するファイル（#87）。vite preview は _headers・404.html を Cloudflare Workers のようには扱わないので、配信されたファイルの中身を確かめる
 
 test("_headers で nosniff・Referrer-Policy を全パスに、immutable をハッシュ付きの /bundle/* だけに付ける", async ({ request }) => {
   const response = await request.get("/_headers");
