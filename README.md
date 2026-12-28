@@ -83,24 +83,25 @@ PR と `develop`・`master` への push では、GitHub Actions（`.github/workf
 │   ├── assets/                # player.png, coin.png などの静的アセット
 │   ├── apple-touch-icon.png   # ホーム画面に追加したときのアイコン（180px）
 │   ├── og-image-v2.png        # SNS シェア用の OGP 画像
-│   ├── 404.html               # 存在しないパスに返すページ（Cloudflare Pages が 404 で返す）
+│   ├── 404.html               # 存在しないパスに返すページ（Cloudflare Workers が 404 で返す）
 │   ├── 404.css                # 404.html のスタイル
 │   ├── privacy/
 │   │   ├── index.html         # このサイトのプライバシーポリシー（日本語と英語の要約。GA に送る内容・localStorage を変えたら更新する）
 │   │   └── privacy.css        # privacy/index.html のスタイル（CSP のためインラインにしない）
 │   ├── ga.js                  # Google Analytics のタグ（本番のホスト名でだけ読み込む）
 │   ├── loading.js             # 読み込み中の表示を言語に合わせて出す
-│   ├── _headers               # Cloudflare Pages のレスポンスヘッダー（nosniff・CSP・キャッシュなど）
+│   ├── _headers               # Cloudflare Workers のレスポンスヘッダー（nosniff・CSP・キャッシュなど）
 │   └── robots.txt
 ├── .github/
 │   ├── workflows/ci.yml       # CI（型チェック・テスト・ビルドと E2E テスト）
 │   └── dependabot.yml         # Dependabot の設定
 ├── ROADMAP.md               # 収益化の検討と対応済みの TODO（未対応の課題は GitHub Issues）
 ├── CLAUDE.md                # Claude Code 向けの開発メモ
+├── wrangler.jsonc           # Cloudflare Workers の設定（dist/ の配信・本番のドメイン）
 ├── vite.config.ts           # Vite の設定（チャンクサイズ警告の閾値、ビルド時の sitemap.xml の生成）
 ├── tsconfig.json            # 型チェックの設定（src/）
 ├── tsconfig.node.json       # vite.config.ts・playwright.config.ts・e2e/ の型チェックの設定
-└── .node-version            # Node のバージョン（24。CI と Cloudflare Pages のビルドが読む）
+└── .node-version            # Node のバージョン（24。CI と Cloudflare のビルドが読む）
 ```
 
 ## アーキテクチャ概要
@@ -119,13 +120,12 @@ PR と `develop`・`master` への push では、GitHub Actions（`.github/workf
 
 アセット（`assets/player.png`, `assets/coin.png`）は `preload` 内で `public/assets/` を参照しており、dev / build のどちらでも同じ相対パスで配信されます。
 
-## Cloudflare Workers への移行（#116）
+## デプロイ
 
-いまの本番は Cloudflare Pages（`master` ブランチ）です。`wrangler.jsonc` は Workers で同じ `dist/` を配信するための設定で、切り替えは次の順に行います。
+本番（https://coin-catching-game.nulltemp.com/ ）は Cloudflare Workers の静的アセットで配信しています（#116 で Cloudflare Pages から移行）。設定は `wrangler.jsonc` にあり、Worker のスクリプトはありません。
 
-1. Cloudflare のダッシュボードで Worker `coin-catching-game` を作り、このリポジトリをつなぐ。本番のブランチは `master`、ビルドコマンドは空欄、デプロイコマンドは `npx wrangler deploy`、`master` 以外のブランチのコマンドは `npx wrangler preview`
-2. `*.workers.dev` の URL で表示・404・レスポンスヘッダーを確かめる
-3. Pages のカスタムドメイン `coin-catching-game.nulltemp.com` を外し、残っている CNAME を消したら、すぐに Worker の Domains に足す（この間はつながらないことがある）
-4. `wrangler.jsonc` に `routes`（`custom_domain: true`）と `"workers_dev": false` を足し、ドキュメントの「Cloudflare Pages」を直す
+- Worker `coin-catching-game` がこのリポジトリにつながっていて、`master` への push で `npx wrangler deploy`、それ以外のブランチへの push で `npx wrangler preview` が動く。ダッシュボードのビルドコマンドは空欄で、ビルドは `wrangler.jsonc` の `build.command`（`npm run build`）が行う
+- 本番のドメインは `wrangler.jsonc` の `routes` で管理し、`*.workers.dev` の URL は `workers_dev: false` で無効にしている
+- 手元では `npx wrangler dev` で `_headers` と 404 まで確かめられ、`npx wrangler deploy --dry-run` でデプロイせずに中身を確かめられる
 
-戻すときは Worker からドメインを外して Pages に付け直します。確認が終わるまで Pages のプロジェクトは消しません。手元では `npx wrangler dev` で `_headers` と 404 まで確かめられ、`npx wrangler deploy --dry-run` でデプロイせずに中身を確かめられます。
+以前の Pages のプロジェクトは、問題がないと確認できるまで残しておきます。Pages に戻すときは、`wrangler.jsonc` の `routes` を消し、Worker からドメインを外して Pages に付け直します。

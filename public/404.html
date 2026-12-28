@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="/404.css">
 </head>
 <body>
-  <!-- Cloudflare Pages が存在しないパスに 404 で返すページ（これがないと index.html を 200 で返してしまう） -->
+  <!-- Cloudflare Workers が存在しないパスに 404 で返すページ（wrangler.jsonc の not_found_handling: "404-page"） -->
   <main>
     <h1>ページが見つかりません</h1>
     <p>お探しのページは、移動または削除されたか、URL が間違っている可能性があります。</p>
