@@ -128,4 +128,4 @@ PR と `develop`・`master` への push では、GitHub Actions（`.github/workf
 - 本番のドメインは `wrangler.jsonc` の `routes` で管理し、`*.workers.dev` の URL は `workers_dev: false` で無効にしている
 - 手元では `npx wrangler dev` で `_headers` と 404 まで確かめられ、`npx wrangler deploy --dry-run` でデプロイせずに中身を確かめられる
 
-以前の Pages のプロジェクトは、問題がないと確認できるまで残しておきます。Pages に戻すときは、`wrangler.jsonc` の `routes` を消し、Worker からドメインを外して Pages に付け直します。
+不具合が出たときは、Cloudflare のダッシュボードの Worker の Deployments で前の版に戻すか、`master` で該当の変更を取り消します（移行前の Pages のプロジェクトは削除済みなので、Pages には戻せません）。
